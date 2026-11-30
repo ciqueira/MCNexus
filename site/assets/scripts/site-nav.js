@@ -98,6 +98,15 @@
     });
   });
 
+  // Paddle transaction links (?_ptxn=txn_...) open checkout automatically once
+  // Paddle.js is initialized, so load it on page load when the parameter is present.
+  (function autoOpenPaddleTransaction() {
+    var token = document.body && document.body.getAttribute("data-paddle-token");
+    if (!token) return;
+    if (!/[?&]_ptxn=/.test(window.location.search)) return;
+    ensurePaddle(token);
+  })();
+
   var imageDialog = null;
   function getImageDialog() {
     if (imageDialog) return imageDialog;
