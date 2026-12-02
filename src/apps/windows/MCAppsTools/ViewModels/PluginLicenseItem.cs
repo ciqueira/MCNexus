@@ -651,17 +651,16 @@ namespace MCAppsTools
                 ? Visibility.Visible
                 : Visibility.Collapsed;
         public Visibility FeedbackVisibility => string.IsNullOrWhiteSpace(FeedbackMessage) ? Visibility.Collapsed : Visibility.Visible;
-        private bool IsWarningOrErrorFeedback =>
-            ReferenceEquals(FeedbackBrush, Brushes.StatusError) ||
-            ReferenceEquals(FeedbackBrush, Brushes.StatusWarning);
+        private bool IsErrorFeedback => ReferenceEquals(FeedbackBrush, Brushes.StatusError);
+        private bool IsDuplicateOfflineGraceFeedback =>
+            IsOfflineGraceExpired &&
+            string.Equals(FeedbackMessage, "Offline tolerance period expired. Connect to internet to refresh.", StringComparison.Ordinal);
         public Visibility InlineFeedbackVisibility =>
-            !string.IsNullOrWhiteSpace(FeedbackMessage) && !IsWarningOrErrorFeedback
+            !string.IsNullOrWhiteSpace(FeedbackMessage) && !IsErrorFeedback && !IsDuplicateOfflineGraceFeedback
                 ? Visibility.Visible
                 : Visibility.Collapsed;
         public Visibility ErrorFeedbackVisibility =>
-            !string.IsNullOrWhiteSpace(FeedbackMessage) &&
-            IsWarningOrErrorFeedback &&
-            !(IsOfflineGraceExpired && string.Equals(FeedbackMessage, "Offline tolerance period expired. Connect to internet to refresh.", StringComparison.Ordinal))
+            !string.IsNullOrWhiteSpace(FeedbackMessage) && IsErrorFeedback
                 ? Visibility.Visible
                 : Visibility.Collapsed;
         public Visibility DeactivationDateVisibility => LifecycleState == PluginLifecycleState.Deactivating && !string.IsNullOrWhiteSpace(DeactivationDate) ? Visibility.Visible : Visibility.Collapsed;
