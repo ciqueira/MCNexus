@@ -135,7 +135,7 @@ namespace MCAppsTools
             // resolved once the object initializer below completes. Storing
             // the delegate on the context itself is what keeps it alive.
             NexKeyHandleContext? contextRef = null;
-            NexKeyRuntimeLicenseCallback callback = (_, __) =>
+            NexKeyRuntimeLicenseCallback callback = (status, userData) =>
             {
                 if (contextRef != null)
                 {
