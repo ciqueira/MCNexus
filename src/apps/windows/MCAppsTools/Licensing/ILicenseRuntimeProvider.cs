@@ -73,6 +73,11 @@ namespace MCAppsTools
         /// </summary>
         Task<string?> ActivatedKeyAsync(string productId);
 
+        Task<string?> ActivatedKeyAsync(string productId, string? variant, string? productName = null)
+        {
+            return ActivatedKeyAsync(productId);
+        }
+
         /// <summary>
         /// This provider's own identifier for the local activation, if it
         /// has one. Cryptlex has no equivalent concept (its key IS the
@@ -89,7 +94,7 @@ namespace MCAppsTools
             return LocalActivationIdentifierAsync(productId);
         }
 
-        Task<bool> RequestAutomaticSyncIfCoveredAsync(
+        Task<bool> EnsurePollerAndSyncIfDueAsync(
             string productId,
             string licenseKey,
             string? activationId,

@@ -43,6 +43,9 @@ namespace MCAppsTools
         public static bool IsExplicitShutdown { get; set; }
         private MCAppsTools.Services.TrayIconService? _trayIconService;
         private bool _isUserPreferenceChangedSubscribed;
+        private readonly object _networkDebounceLock = new();
+        private CancellationTokenSource? _networkDebounceCts;
+        private System.Net.NetworkInformation.NetworkAvailabilityChangedEventHandler? _networkAvailabilityChangedHandler;
         private IntPtr _smallThemeIconHandle;
         private IntPtr _largeThemeIconHandle;
         private MainWindow? _elevationRequiredWindow;
@@ -130,6 +133,25 @@ namespace MCAppsTools
 
         protected override void OnExit(ExitEventArgs e)
         {
+            if (_networkAvailabilityChangedHandler is not null)
+            {
+                System.Net.NetworkInformation.NetworkChange.NetworkAvailabilityChanged -= _networkAvailabilityChangedHandler;
+                _networkAvailabilityChangedHandler = null;
+            }
+
+            lock (_networkDebounceLock)
+            {
+                try
+                {
+                    _networkDebounceCts?.Cancel();
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+                _networkDebounceCts?.Dispose();
+                _networkDebounceCts = null;
+            }
+
             if (_isUserPreferenceChangedSubscribed)
             {
                 SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
@@ -195,17 +217,35 @@ namespace MCAppsTools
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             window.Show();
 
-            CancellationTokenSource? networkDebounceCts = null;
-            System.Net.NetworkInformation.NetworkChange.NetworkAvailabilityChanged += (s, e) =>
+            _networkAvailabilityChangedHandler = (_, e) =>
             {
-                networkDebounceCts?.Cancel();
-                networkDebounceCts?.Dispose();
-                networkDebounceCts = null;
+                CancellationTokenSource? nextCts = null;
+                CancellationToken token = CancellationToken.None;
+
+                lock (_networkDebounceLock)
+                {
+                    try
+                    {
+                        _networkDebounceCts?.Cancel();
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                    }
+                    _networkDebounceCts?.Dispose();
+                    _networkDebounceCts = null;
+
+                    if (e.IsAvailable)
+                    {
+                        nextCts = new CancellationTokenSource();
+                        _networkDebounceCts = nextCts;
+                        token = nextCts.Token;
+                    }
+                }
 
                 if (!e.IsAvailable)
                 {
                     // Immediate pause on physical network loss (Lacuna B)
-                    Current?.Dispatcher.Invoke(() =>
+                    _ = Current?.Dispatcher.InvokeAsync(() =>
                     {
                         if (Current?.MainWindow is MainWindow win && win.DataContext is MainWindowViewModel vm)
                         {
@@ -215,11 +255,8 @@ namespace MCAppsTools
                     });
                     return;
                 }
-                // Debounce of 10s strictly for reconnection to allow DHCP/DNS stabilization
-                // Debounce of 10s strictly for reconnection to allow DHCP/DNS stabilization
-                networkDebounceCts = new CancellationTokenSource();
-                var token = networkDebounceCts.Token;
 
+                // Debounce of 10s strictly for reconnection to allow DHCP/DNS stabilization
                 Task.Delay(10000, token).ContinueWith(t =>
                 {
                     if (t.IsCanceled)
@@ -227,8 +264,13 @@ namespace MCAppsTools
                         return;
                     }
 
-                    Current?.Dispatcher.Invoke(() =>
+                    _ = Current?.Dispatcher.InvokeAsync(() =>
                     {
+                        if (token.IsCancellationRequested)
+                        {
+                            return;
+                        }
+
                         if (Current?.MainWindow is MainWindow win && win.DataContext is MainWindowViewModel vm)
                         {
                             vm.IsNetworkAvailable = true;
@@ -240,6 +282,7 @@ namespace MCAppsTools
                     });
                 }, TaskScheduler.Default);
             };
+            System.Net.NetworkInformation.NetworkChange.NetworkAvailabilityChanged += _networkAvailabilityChangedHandler;
         }
 
         public static void OpenOrRestoreMainWindow()

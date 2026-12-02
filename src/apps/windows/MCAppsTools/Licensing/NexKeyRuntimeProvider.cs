@@ -140,17 +140,9 @@ namespace MCAppsTools
                 if (contextRef != null)
                 {
                     contextRef.BumpSyncSignal();
-                    var snapshot = NexKeyRuntimeLicenseSnapshot.Create();
-                    if (NexKeyRuntimeNative.nexkeyruntime_license_get_snapshot(contextRef.Handle, ref snapshot) == NexKeyRuntimeResult.Ok)
-                    {
-                        if (snapshot.max_activations > 0)
-                        {
-                            contextRef.LastActivationsUsed = snapshot.activations_used;
-                            contextRef.LastMaxActivations = snapshot.max_activations;
-                        }
-                    }
-
-                    OnLicenseSynced?.Invoke(contextRef.Entry.TenantId, contextRef.Entry.Variant);
+                    var tenantId = contextRef.Entry.TenantId;
+                    var variant = contextRef.Entry.Variant;
+                    _ = Task.Run(() => OnLicenseSynced?.Invoke(tenantId, variant));
                 }
             };
 
@@ -220,7 +212,6 @@ namespace MCAppsTools
                     ?? Context(productId, variant, productName)
                     ?? throw new InvalidOperationException($"NexKeyRuntime has no configuration for product '{productId}'.");
 
-                NexKeyRuntimeNative.nexkeyruntime_license_set_variant(context.Handle, context.Entry.Variant);
                 if (NexKeyRuntimeNative.nexkeyruntime_license_set_license_key(context.Handle, licenseKey) != NexKeyRuntimeResult.Ok)
                 {
                     throw new InvalidOperationException("NexKeyRuntime rejected the license key.");
@@ -274,7 +265,6 @@ namespace MCAppsTools
                     throw new InvalidOperationException($"License setup is unavailable for {productName ?? productId}. Please contact support.");
                 }
 
-                NexKeyRuntimeNative.nexkeyruntime_license_set_variant(context.Handle, context.Entry.Variant);
                 if (!string.IsNullOrWhiteSpace(licenseKey))
                 {
                     NexKeyRuntimeNative.nexkeyruntime_license_set_license_key(context.Handle, licenseKey.Trim());
@@ -309,7 +299,6 @@ namespace MCAppsTools
         {
             return RunOnQueueAsync(() =>
             {
-                SdkLicenseStatus? fallbackStatus = null;
                 foreach (var scope in new[] { NexKeyRuntimeScope.User, NexKeyRuntimeScope.System })
                 {
                     var context = Context(productId, variant, productName, scope);
@@ -318,26 +307,19 @@ namespace MCAppsTools
                         continue;
                     }
 
-                    NexKeyRuntimeNative.nexkeyruntime_license_set_variant(context.Handle, context.Entry.Variant);
-                    NexKeyRuntimeNative.nexkeyruntime_license_load_local(context.Handle);
-                    var snapshot = NexKeyRuntimeLicenseSnapshot.Create();
-                    if (NexKeyRuntimeNative.nexkeyruntime_license_get_snapshot(context.Handle, ref snapshot) != NexKeyRuntimeResult.Ok)
+                    if (!TryReadCurrentSnapshot(context, out var snapshot))
                     {
                         continue;
                     }
 
                     var status = MapStatus(snapshot.status);
-                    if (snapshot.status is NexKeyRuntimeLicenseStatus.Active or NexKeyRuntimeLicenseStatus.OfflineGrace)
+                    if (status != SdkLicenseStatus.NotActivated)
                     {
                         return status;
                     }
-                    if (fallbackStatus is null && status != SdkLicenseStatus.NotActivated)
-                    {
-                        fallbackStatus = status;
-                    }
                 }
 
-                return fallbackStatus ?? SdkLicenseStatus.NotActivated;
+                return SdkLicenseStatus.NotActivated;
             });
         }
 
@@ -364,7 +346,6 @@ namespace MCAppsTools
                     return SdkLicenseStatus.NotActivated;
                 }
 
-                NexKeyRuntimeNative.nexkeyruntime_license_set_variant(context.Handle, context.Entry.Variant);
                 if (!string.IsNullOrWhiteSpace(licenseKey))
                 {
                     NexKeyRuntimeNative.nexkeyruntime_license_set_license_key(context.Handle, licenseKey.Trim());
@@ -429,16 +410,21 @@ namespace MCAppsTools
 
         public Task<string?> ActivatedKeyAsync(string productId)
         {
+            return ActivatedKeyAsync(productId, null, null);
+        }
+
+        public Task<string?> ActivatedKeyAsync(string productId, string? variant, string? productName = null)
+        {
             return RunOnQueueAsync(() =>
             {
-                if (!_handles.TryGetValue(productId, out var context) || context.LastActivatedKey is null)
+                var context = FindLocalActivationContext(productId, variant, productName)?.Context
+                    ?? Context(productId, variant, productName);
+                if (context is null || context.LastActivatedKey is null)
                 {
                     return (string?)null;
                 }
 
-                NexKeyRuntimeNative.nexkeyruntime_license_load_local(context.Handle);
-                var snapshot = NexKeyRuntimeLicenseSnapshot.Create();
-                if (NexKeyRuntimeNative.nexkeyruntime_license_get_snapshot(context.Handle, ref snapshot) != NexKeyRuntimeResult.Ok)
+                if (!TryReadCurrentSnapshot(context, out var snapshot))
                 {
                     return (string?)null;
                 }
@@ -462,11 +448,12 @@ namespace MCAppsTools
         {
             return RunOnQueueAsync(() =>
             {
-                return FindLocalActivationContext(productId, variant, productName)?.LocalActivationId;
+                var localId = FindLocalActivationContext(productId, variant, productName)?.LocalActivationId;
+                return string.IsNullOrEmpty(localId) ? null : localId;
             });
         }
 
-        public Task<bool> RequestAutomaticSyncIfCoveredAsync(
+        public Task<bool> EnsurePollerAndSyncIfDueAsync(
             string productId,
             string licenseKey,
             string? activationId,
@@ -478,6 +465,7 @@ namespace MCAppsTools
                 var local = FindLocalActivationContext(productId, variant, productName);
                 if (local is null ||
                     (!string.IsNullOrEmpty(activationId) &&
+                     !string.IsNullOrEmpty(local.LocalActivationId) &&
                      !string.Equals(local.LocalActivationId, activationId, StringComparison.Ordinal)))
                 {
                     return false;
@@ -495,7 +483,19 @@ namespace MCAppsTools
                     return false;
                 }
 
-                NexKeyRuntimeNative.nexkeyruntime_license_load_local(context.Handle);
+                // Ensure load_local has attached the native poller when needed
+                // without wiping in-memory poller verdicts (such as Suspended).
+                if (!TryReadCurrentSnapshot(context, out var snapshot))
+                {
+                    return false;
+                }
+
+                var nowEpoch = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                if (snapshot.sync_after <= 0 || nowEpoch < snapshot.sync_after)
+                {
+                    return false;
+                }
+
                 return NexKeyRuntimeNative.nexkeyruntime_license_request_sync(
                     context.Handle, 0) == NexKeyRuntimeResult.Ok;
             });
@@ -524,7 +524,7 @@ namespace MCAppsTools
                         if (!string.IsNullOrWhiteSpace(licenseKey))
                         {
                             NexKeyRuntimeNative.nexkeyruntime_license_set_license_key(context.Handle, licenseKey.Trim());
-                            NexKeyRuntimeNative.nexkeyruntime_license_load_local(context.Handle);
+                            TryReadCurrentSnapshot(context, out _);
                         }
                         return true;
                     }
@@ -541,13 +541,41 @@ namespace MCAppsTools
                 if (!string.IsNullOrWhiteSpace(licenseKey))
                 {
                     NexKeyRuntimeNative.nexkeyruntime_license_set_license_key(context.Handle, licenseKey.Trim());
-                    NexKeyRuntimeNative.nexkeyruntime_license_load_local(context.Handle);
+                    var snapshot = NexKeyRuntimeLicenseSnapshot.Create();
+                    if (NexKeyRuntimeNative.nexkeyruntime_license_get_snapshot(context.Handle, ref snapshot) != NexKeyRuntimeResult.Ok ||
+                        snapshot.status is NexKeyRuntimeLicenseStatus.Active or NexKeyRuntimeLicenseStatus.OfflineGrace or NexKeyRuntimeLicenseStatus.Unknown)
+                    {
+                        NexKeyRuntimeNative.nexkeyruntime_license_load_local(context.Handle);
+                    }
                 }
                 return true;
             });
         }
 
         private sealed record LocalActivationContext(NexKeyHandleContext Context, string LocalActivationId);
+
+        /// <summary>
+        /// Preserves in-memory transient poller verdicts (such as <c>Suspended</c>,
+        /// <c>Expired</c>, <c>Revoked</c>, <c>ActivationRemoved</c>) that are not stored in the
+        /// on-disk receipt, while calling <c>load_local</c> for all other states so
+        /// external activations, offline expiry and poller startup are never stale.
+        /// </summary>
+        private static bool TryReadCurrentSnapshot(NexKeyHandleContext context, out NexKeyRuntimeLicenseSnapshot snapshot)
+        {
+            snapshot = NexKeyRuntimeLicenseSnapshot.Create();
+            if (NexKeyRuntimeNative.nexkeyruntime_license_get_snapshot(context.Handle, ref snapshot) == NexKeyRuntimeResult.Ok &&
+                snapshot.status is NexKeyRuntimeLicenseStatus.Suspended
+                    or NexKeyRuntimeLicenseStatus.Expired
+                    or NexKeyRuntimeLicenseStatus.Revoked
+                    or NexKeyRuntimeLicenseStatus.ActivationRemoved)
+            {
+                return true;
+            }
+
+            NexKeyRuntimeNative.nexkeyruntime_license_load_local(context.Handle);
+            snapshot = NexKeyRuntimeLicenseSnapshot.Create();
+            return NexKeyRuntimeNative.nexkeyruntime_license_get_snapshot(context.Handle, ref snapshot) == NexKeyRuntimeResult.Ok;
+        }
 
         private LocalActivationContext? FindLocalActivationContext(
             string productId,
@@ -557,22 +585,27 @@ namespace MCAppsTools
             foreach (var scope in new[] { NexKeyRuntimeScope.User, NexKeyRuntimeScope.System })
             {
                 var context = Context(productId, variant, productName, scope);
-                if (context is null)
+                if (context is null || !TryReadCurrentSnapshot(context, out var snapshot))
                 {
                     continue;
                 }
 
-                NexKeyRuntimeNative.nexkeyruntime_license_set_variant(context.Handle, context.Entry.Variant);
-                NexKeyRuntimeNative.nexkeyruntime_license_load_local(context.Handle);
-                var snapshot = NexKeyRuntimeLicenseSnapshot.Create();
-                if (NexKeyRuntimeNative.nexkeyruntime_license_get_snapshot(context.Handle, ref snapshot) != NexKeyRuntimeResult.Ok ||
-                    snapshot.status is not (NexKeyRuntimeLicenseStatus.Active or NexKeyRuntimeLicenseStatus.OfflineGrace) ||
-                    string.IsNullOrEmpty(snapshot.ActivationId))
+                if (snapshot.status is NexKeyRuntimeLicenseStatus.NotActivated or NexKeyRuntimeLicenseStatus.Unknown)
                 {
                     continue;
                 }
 
-                return new LocalActivationContext(context, snapshot.ActivationId);
+                var activationId = snapshot.ActivationId;
+                if (string.IsNullOrEmpty(activationId))
+                {
+                    var isPostRemovalVerdict = snapshot.status is NexKeyRuntimeLicenseStatus.Revoked or NexKeyRuntimeLicenseStatus.ActivationRemoved;
+                    if (!isPostRemovalVerdict || context.LastActivatedKey is null)
+                    {
+                        continue;
+                    }
+                }
+
+                return new LocalActivationContext(context, activationId);
             }
 
             return null;
@@ -625,16 +658,16 @@ namespace MCAppsTools
                     return (SdkLicenseInfo?)null;
                 }
 
-                NexKeyRuntimeNative.nexkeyruntime_license_set_variant(context.Handle, context.Entry.Variant);
-                var snapshot = NexKeyRuntimeLicenseSnapshot.Create();
-                if (NexKeyRuntimeNative.nexkeyruntime_license_get_snapshot(context.Handle, ref snapshot) != NexKeyRuntimeResult.Ok ||
-                    snapshot.status == NexKeyRuntimeLicenseStatus.Unknown)
+                if (!TryReadCurrentSnapshot(context, out var snapshot))
                 {
-                    NexKeyRuntimeNative.nexkeyruntime_license_load_local(context.Handle);
-                    NexKeyRuntimeNative.nexkeyruntime_license_get_snapshot(context.Handle, ref snapshot);
+                    return (SdkLicenseInfo?)null;
                 }
 
-                if (snapshot.status is not (NexKeyRuntimeLicenseStatus.Active or NexKeyRuntimeLicenseStatus.OfflineGrace))
+                if (snapshot.status is not (
+                    NexKeyRuntimeLicenseStatus.Active or
+                    NexKeyRuntimeLicenseStatus.OfflineGrace or
+                    NexKeyRuntimeLicenseStatus.OfflineGraceExpired or
+                    NexKeyRuntimeLicenseStatus.Suspended))
                 {
                     return (SdkLicenseInfo?)null;
                 }
@@ -664,14 +697,15 @@ namespace MCAppsTools
             });
         }
 
-        private static LicenseEdition ParseEdition(string? edition)
+        private static LicenseEdition? ParseEdition(string? edition)
         {
             return (edition ?? string.Empty).Trim().ToLowerInvariant() switch
             {
+                "full" => LicenseEdition.Full,
                 "demo" => LicenseEdition.Demo,
                 "trial" => LicenseEdition.Trial,
                 "beta" => LicenseEdition.Beta,
-                _ => LicenseEdition.Full
+                _ => null
             };
         }
     }

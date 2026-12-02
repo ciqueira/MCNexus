@@ -3,7 +3,7 @@ import Foundation
 // MARK: - App-level models (independent of Cryptlex)
 
 struct LicenseInfo: Sendable {
-    let edition: LicenseEditionType
+    let edition: LicenseEditionType?
     var activationsUsed: Int32 = 0
     var maxActivations: Int32 = 0
     var activationUsage: String? = nil
@@ -23,12 +23,13 @@ enum LicenseEditionType: String, Sendable {
     /// which is exactly how the Beta badge disappeared after the first sync.
     case beta = "Beta"
 
-    init(fromMetadata value: String) {
-        switch value.lowercased() {
+    init?(fromMetadata value: String) {
+        switch value.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "full": self = .full
         case "demo": self = .demo
         case "trial": self = .trial
         case "beta": self = .beta
-        default: self = .full
+        default: return nil
         }
     }
 }
@@ -110,9 +111,9 @@ protocol LicenseProvider: Sendable {
     /// `GetLicenseKey` already answers the identity question directly.
     func localActivationIdentifier(for product: AppProduct) async -> String?
 
-    /// Requests an early, non-forced SDK sync only after a local activation
-    /// has been validated and associated with this key.
-    func requestAutomaticSyncIfCovered(
+    /// Ensures the native SDK poller is active for this license and requests
+    /// an asynchronous sync only when `snapshot.sync_after` has elapsed.
+    func ensurePollerAndSyncIfDue(
         key: String,
         activationId: String?,
         for product: AppProduct
@@ -148,7 +149,7 @@ extension LicenseProvider {
     /// Cryptlex, whose `GetLicenseKey` answers the identity question directly.
     func localActivationIdentifier(for product: AppProduct) async -> String? { nil }
 
-    func requestAutomaticSyncIfCovered(
+    func ensurePollerAndSyncIfDue(
         key: String,
         activationId: String?,
         for product: AppProduct

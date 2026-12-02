@@ -63,29 +63,6 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
     private let licenseStore: LicenseStore
     private let productCredentialStore: ProductCredentialStore
     private let availableProducts: [AppProduct]
-    private let automaticSyncLock = NSLock()
-    private var automaticSyncRequestsInFlight: Set<String> = []
-    private var completedStartupSyncKeys: Set<String> = []
-
-    private func beginAutomaticSyncRequest(for coverageKey: String) -> Bool {
-        automaticSyncLock.lock()
-        defer { automaticSyncLock.unlock() }
-        guard !automaticSyncRequestsInFlight.contains(coverageKey),
-              !completedStartupSyncKeys.contains(coverageKey) else {
-            return false
-        }
-        automaticSyncRequestsInFlight.insert(coverageKey)
-        return true
-    }
-
-    private func finishAutomaticSyncRequest(for coverageKey: String, succeeded: Bool) {
-        automaticSyncLock.lock()
-        defer { automaticSyncLock.unlock() }
-        automaticSyncRequestsInFlight.remove(coverageKey)
-        if succeeded {
-            completedStartupSyncKeys.insert(coverageKey)
-        }
-    }
 
     init(
         licenseBackend: LicenseBackendProvider? = nil,
@@ -117,7 +94,7 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
         await licenseBackend.warmUp()
     }
 
-    func requestAutomaticSyncForCoveredLicenses(_ licenses: [PluginLicenseItem]) async {
+    func ensurePollerAndSyncIfDue(_ licenses: [PluginLicenseItem]) async {
         for license in licenses where !license.isRevoked && license.lifecycleState != .deactivating {
             guard license.runtime == .nexkeyRuntimeV1,
                   let key = license.lastKnownLicenseKey ?? license.activatedLicenseKey else {
@@ -138,24 +115,18 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
             }
 
             guard let provider = runtimeRouter.provider(for: license.runtime),
-                  let activationId = await provider.localActivationIdentifier(for: product),
                   await provider.adoptLocalActivation(
                     key: key,
-                    activationId: activationId,
+                    activationId: license.activationId,
                     for: product) else {
                 continue
             }
-            let coverageKey = "\(product.productID):\(activationId)"
-            guard beginAutomaticSyncRequest(for: coverageKey) else {
-                continue
-            }
 
-            let didRequest = await provider.requestAutomaticSyncIfCovered(
+            _ = await provider.ensurePollerAndSyncIfDue(
                 key: key,
-                activationId: activationId,
+                activationId: license.activationId,
                 for: product
             )
-            finishAutomaticSyncRequest(for: coverageKey, succeeded: didRequest)
         }
     }
 
@@ -275,7 +246,6 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
                 || license.lifecycleState == .updateAvailable
                 || license.lifecycleState == .suspended
             guard !license.isRevoked,
-                  license.edition != .beta,
                   isEligibleState,
                   let licenseKey = license.activatedLicenseKey else {
                 continue
@@ -337,10 +307,12 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
                         refreshed[index].activationUsage = usage
                         changedKeys.append(licenseKey)
                     }
-                    let ed = LicenseEdition(from: info.edition)
-                    if refreshed[index].edition != ed {
-                        refreshed[index].edition = ed
-                        changedKeys.append(licenseKey)
+                    if let sdkEdition = info.edition {
+                        let ed = LicenseEdition(from: sdkEdition)
+                        if refreshed[index].edition != ed {
+                            refreshed[index].edition = ed
+                            changedKeys.append(licenseKey)
+                        }
                     }
                 }
                 continue
@@ -363,6 +335,19 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
                 if refreshed[index].lifecycleState != .suspended {
                     refreshed[index].lifecycleState = .suspended
                     changedKeys.append(licenseKey)
+                }
+                if let info = try? await provider.getLicenseInfo(key: licenseKey, product: product) {
+                    if let usage = info.activationUsage, !usage.isEmpty, usage != "--", refreshed[index].activationUsage != usage {
+                        refreshed[index].activationUsage = usage
+                        changedKeys.append(licenseKey)
+                    }
+                    if let sdkEdition = info.edition {
+                        let ed = LicenseEdition(from: sdkEdition)
+                        if refreshed[index].edition != ed {
+                            refreshed[index].edition = ed
+                            changedKeys.append(licenseKey)
+                        }
+                    }
                 }
 
             case .revoked:
@@ -471,12 +456,13 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
                 // against the local receipt on disk instantly (<1ms), without blocking the
                 // main sync loop on external network roundtrips or Thread.sleep.
                 if refreshed[index].runtime == .nexkeyRuntimeV1 {
-                    if let identifier = await provider.localActivationIdentifier(for: product),
-                       await provider.adoptLocalActivation(
-                            key: licenseKey,
-                            activationId: identifier,
-                            for: product) {
-                        refreshed[index].activationId = identifier
+                    if await provider.adoptLocalActivation(
+                        key: licenseKey,
+                        activationId: refreshed[index].activationId,
+                        for: product) {
+                        if let identifier = await provider.localActivationIdentifier(for: product) {
+                            refreshed[index].activationId = identifier
+                        }
                         sdkCovered = true
                         let validationStatus = await provider.validate(product: product)
                         sdkStatus = isReliableSDKStatus(validationStatus) ? validationStatus : nil
@@ -799,8 +785,8 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
         } else {
             info = try? await runtimeRouter.provider(for: runtime)?.getLicenseInfo(key: key, product: product)
         }
-        guard let info else { return nil }
-        return LicenseEdition(from: info.edition)
+        guard let info, let sdkEdition = info.edition else { return nil }
+        return LicenseEdition(from: sdkEdition)
     }
 
     func fetchLicenseInfo(key: String, product: AppProduct, runtime: LicenseRuntime?) async throws -> LicenseInfo? {

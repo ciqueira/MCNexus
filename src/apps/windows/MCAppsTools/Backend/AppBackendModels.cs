@@ -52,6 +52,7 @@ namespace MCAppsTools
     {
         public string Key { get; set; } = string.Empty;
         public string MachineFingerprint { get; set; } = string.Empty;
+        public string? HardwareId { get; set; }
         public bool ActivateOnMachine { get; set; } = true;
     }
 
@@ -77,9 +78,9 @@ namespace MCAppsTools
         // Whether THIS machine still holds a seat, distinct from the
         // license's own status — see MachineActivationState-equivalent
         // handling at the call site. "unknown" (server could not derive
-        // this machine's SDK identity — true for every Windows client
-        // today, since MCNexus reads the WMI SMBIOS UUID and the SDK reads
-        // MachineGuid) must never be read as "removed".
+        // this machine's SDK identity — e.g. older Windows clients before
+        // HardwareId was added to the request DTOs) must never be read as
+        // "removed".
         public string? Activation { get; set; }
 
         // Always exactly one for an OpenKey license (the backend enforces
@@ -111,6 +112,7 @@ namespace MCAppsTools
     public sealed class SyncBatchRequestDto
     {
         public string MachineFingerprint { get; set; } = string.Empty;
+        public string? HardwareId { get; set; }
         public List<SyncBatchItemDto> Items { get; set; } = new();
         public bool? OmitReleases { get; set; }
     }

@@ -643,7 +643,7 @@ struct ContentView: View {
             lastSuccessfulLicenseSyncDate = Self.sessionLastSuccessfulSyncDate
             if networkMonitor.isConnected {
                 await workflowCoordinator.warmUpBackend()
-                await workflowCoordinator.requestAutomaticSyncForCoveredLicenses(activeLicenses)
+                await workflowCoordinator.ensurePollerAndSyncIfDue(activeLicenses)
 
                 let shouldSync: Bool
                 if let lastSync = Self.sessionLastSuccessfulSyncDate {
@@ -670,11 +670,11 @@ struct ContentView: View {
             }
             resumeBackgroundRefreshTimersIfVisible()
             guard !isActivatingNewLicense, installationStepStatuses.isEmpty else { return }
-            guard licenseSyncState != .failed else { return }
             let now = Date()
             if now.timeIntervalSince(lastActiveSyncDate) >= 60 {
                 lastActiveSyncDate = now
                 Task {
+                    await workflowCoordinator.ensurePollerAndSyncIfDue(activeLicenses)
                     await refreshLicensesFromSDKSilently()
                 }
             }
@@ -3014,77 +3014,44 @@ struct ContentView: View {
 
         guard !changedKeys.isEmpty else { return }
 
+        var newUpgrades: Set<UUID> = []
+        var betaChannelChanged = false
+        for refreshedLicense in refreshed {
+            if let old = snapshot.first(where: { $0.id == refreshedLicense.id }) {
+                if (old.edition == .demo || old.edition == .trial), refreshedLicense.edition == .full {
+                    newUpgrades.insert(refreshedLicense.id)
+                }
+                if (old.edition == .beta) != (refreshedLicense.edition == .beta) {
+                    betaChannelChanged = true
+                }
+            }
+        }
+
         activeLicenses = mergeRefreshResult(
             refreshed: refreshed,
             snapshot: snapshot,
             current: activeLicenses
         )
         saveLicenses()
+
+        if !newUpgrades.isEmpty {
+            upgradedLicenseIDs = newUpgrades
+            Task {
+                try? await Task.sleep(for: .seconds(5))
+                upgradedLicenseIDs = []
+            }
+        }
+
+        if betaChannelChanged && networkMonitor.isConnected {
+            startBackgroundLicenseRefresh()
+        }
     }
 
     private func handleNexKeyLicenseSynced(_ notification: Notification) {
-        guard let userInfo = notification.userInfo,
-              let tenantId = userInfo["tenantId"] as? String else { return }
-        let productID = userInfo["productID"] as? String
-        let variant = userInfo["variant"] as? String
+        guard notification.userInfo?["tenantId"] is String else { return }
 
         Task { @MainActor in
             await refreshLicensesFromSDKSilently()
-
-            var anyChanged = false
-
-            // Fetching SDK state suspends the MainActor. Snapshot the matching
-            // licenses, then resolve each current array position by ID after
-            // the await: a deactivation or a background refresh may have
-            // removed or replaced entries in the meantime.
-            let candidates = activeLicenses.filter { lic in
-                guard lic.runtime == .nexkeyRuntimeV1,
-                      lic.lifecycleState != .deactivating,
-                      lic.lifecycleState != .activating,
-                      !lic.isRevoked else { return false }
-                let matchesTenant = lic.tenantId == tenantId || (lic.tenantId == nil && lic.product.productID == tenantId)
-                let matchesProduct = productID != nil && lic.product.productID == productID
-                let matchesVariant = variant == nil || lic.product.resolvedVariant == variant || lic.product.variant == variant
-                return (matchesTenant || matchesProduct) && matchesVariant
-            }
-
-            for candidate in candidates {
-                guard let key = candidate.lastKnownLicenseKey ?? candidate.activatedLicenseKey,
-                      let info = try? await workflowCoordinator.fetchLicenseInfo(
-                        key: key,
-                        product: candidate.product,
-                        runtime: candidate.runtime
-                      ),
-                      let index = activeLicenses.firstIndex(where: { $0.id == candidate.id }) else {
-                    continue
-                }
-
-                // The entry may have changed state while the SDK call ran.
-                // Do not revive or modify a license that was deactivated or
-                // revoked in that interval.
-                guard activeLicenses[index].runtime == .nexkeyRuntimeV1,
-                      activeLicenses[index].lifecycleState != .deactivating,
-                      activeLicenses[index].lifecycleState != .activating,
-                      !activeLicenses[index].isRevoked else {
-                    continue
-                }
-
-                if let usage = info.activationUsage, !usage.isEmpty, usage != "--" {
-                    if activeLicenses[index].activationUsage != usage {
-                        activeLicenses[index].activationUsage = usage
-                        anyChanged = true
-                    }
-                }
-                let ed = LicenseEdition(from: info.edition)
-                if activeLicenses[index].edition != ed {
-                    activeLicenses[index].edition = ed
-                    anyChanged = true
-                }
-            }
-
-            if anyChanged {
-                saveLicenses()
-            }
         }
     }
 

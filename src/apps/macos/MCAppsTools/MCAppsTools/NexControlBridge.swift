@@ -46,6 +46,7 @@ final class NexControlBridge {
     private static let genericEncoderModeDefaultsKey = "nexcontrol.genericEncoderMode"
 
     private let stateLock = NSLock()
+    private let hubLock = NSLock()
     private let portsConfigLock = NSLock()
     private var status: NexControlHubStatus = .stopped
     private var trayState: NexControlTrayState = .initial
@@ -81,12 +82,13 @@ final class NexControlBridge {
         guard !alreadyRunning else { return }
 
         let savedPorts = UserDefaults.standard.stringArray(forKey: Self.allowedPortsDefaultsKey) ?? []
-        for portId in savedPorts where !portId.isEmpty {
-            _ = nexcontrol_hub_set_port_enabled(portId, 1)
+        let ret: Int32 = hubLock.withLock {
+            for portId in savedPorts where !portId.isEmpty {
+                _ = nexcontrol_hub_set_port_enabled(portId, 1)
+            }
+            _ = nexcontrol_hub_set_generic_encoder_mode(savedGenericEncoderMode())
+            return nexcontrol_hub_start(nil)
         }
-        _ = nexcontrol_hub_set_generic_encoder_mode(savedGenericEncoderMode())
-
-        let ret = nexcontrol_hub_start(nil)
         if ret == 0 {
             let newState = NexControlTrayState(
                 status: .running,
@@ -117,24 +119,28 @@ final class NexControlBridge {
     }
 
     func stop() {
-        let taskToCancel: Task<Void, Never>? = stateLock.withLock {
-            guard case .running = status else { return nil }
+        let (wasRunning, taskToCancel): (Bool, Task<Void, Never>?) = stateLock.withLock {
+            guard case .running = status else { return (false, nil) }
             let task = trackerTask
             trackerTask = nil
             status = .stopped
             trayState = .initial
-            return task
+            return (true, task)
         }
 
-        guard taskToCancel != nil else { return }
+        guard wasRunning else { return }
         taskToCancel?.cancel()
-        nexcontrol_hub_stop()
+        hubLock.withLock {
+            nexcontrol_hub_stop()
+        }
         notifyTrayState(.initial)
     }
 
     func reloadProfiles() {
-        guard isRunning else { return }
-        _ = nexcontrol_hub_reload_profiles(nil)
+        hubLock.withLock {
+            guard isRunning else { return }
+            _ = nexcontrol_hub_reload_profiles(nil)
+        }
         if let snap = currentTelemetry() {
             let devName = decodeFixedCString(snap.midi_device_name)
             let updated = NexControlTrayState(
@@ -171,7 +177,10 @@ final class NexControlBridge {
                     return lhs.displayName.localizedCaseInsensitiveCompare(rhs.displayName) == .orderedAscending
                 }
             guard let best = candidates.first else { return }
-            let rc = nexcontrol_hub_set_port_enabled(best.portId, 1)
+            let rc: Int32 = hubLock.withLock {
+                guard isRunning else { return -1 }
+                return nexcontrol_hub_set_port_enabled(best.portId, 1)
+            }
             if rc == 0 {
                 UserDefaults.standard.set([best.portId], forKey: Self.allowedPortsDefaultsKey)
             }
@@ -181,8 +190,10 @@ final class NexControlBridge {
     @discardableResult
     func setPortEnabled(_ portId: String, enabled: Bool) -> Int32 {
         portsConfigLock.withLock {
-            guard isRunning else { return -1 }
-            let rc = nexcontrol_hub_set_port_enabled(portId, enabled ? 1 : 0)
+            let rc: Int32 = hubLock.withLock {
+                guard isRunning else { return -1 }
+                return nexcontrol_hub_set_port_enabled(portId, enabled ? 1 : 0)
+            }
             if rc == 0 {
                 var allowed = UserDefaults.standard.stringArray(forKey: Self.allowedPortsDefaultsKey) ?? []
                 if enabled {
@@ -210,38 +221,45 @@ final class NexControlBridge {
     func setGenericEncoderMode(_ mode: UInt8) -> Int32 {
         guard mode <= 4 else { return -1 }
         UserDefaults.standard.set(Int(mode), forKey: Self.genericEncoderModeDefaultsKey)
-        return nexcontrol_hub_set_generic_encoder_mode(mode)
+        return hubLock.withLock {
+            guard isRunning else { return -1 }
+            return nexcontrol_hub_set_generic_encoder_mode(mode)
+        }
     }
 
     func currentTelemetry() -> NexControlTelemetrySnapshot? {
-        guard isRunning else { return nil }
-        var snap = NexControlTelemetrySnapshot()
-        snap.struct_size = MemoryLayout<NexControlTelemetrySnapshot>.size
-        guard nexcontrol_hub_get_telemetry(&snap) == 0 else { return nil }
-        return snap
+        hubLock.withLock {
+            guard isRunning else { return nil }
+            var snap = NexControlTelemetrySnapshot()
+            snap.struct_size = MemoryLayout<NexControlTelemetrySnapshot>.size
+            guard nexcontrol_hub_get_telemetry(&snap) == 0 else { return nil }
+            return snap
+        }
     }
 
     func connectedDevicesSnapshot() -> [NexControlConnectedDeviceInfo] {
-        guard isRunning else { return [] }
-        let devCount = nexcontrol_hub_get_device_count()
-        var devices: [NexControlConnectedDeviceInfo] = []
-        devices.reserveCapacity(Int(devCount))
+        hubLock.withLock {
+            guard isRunning else { return [] }
+            let devCount = nexcontrol_hub_get_device_count()
+            var devices: [NexControlConnectedDeviceInfo] = []
+            devices.reserveCapacity(Int(devCount))
 
-        for i in 0..<devCount {
-            var devInfo = NexControlDeviceInfo()
-            devInfo.struct_size = UInt32(MemoryLayout<NexControlDeviceInfo>.size)
-            if nexcontrol_hub_get_device_info(i, &devInfo) == 0 {
-                devices.append(NexControlConnectedDeviceInfo(
-                    portId: decodeFixedCString(devInfo.port_id),
-                    displayName: decodeFixedCString(devInfo.display_name),
-                    profileModel: decodeFixedCString(devInfo.profile_model),
-                    profileTier: devInfo.profile_tier,
-                    isEnabled: devInfo.is_enabled != 0,
-                    connectionState: devInfo.connection_state
-                ))
+            for i in 0..<devCount {
+                var devInfo = NexControlDeviceInfo()
+                devInfo.struct_size = UInt32(MemoryLayout<NexControlDeviceInfo>.size)
+                if nexcontrol_hub_get_device_info(i, &devInfo) == 0 {
+                    devices.append(NexControlConnectedDeviceInfo(
+                        portId: decodeFixedCString(devInfo.port_id),
+                        displayName: decodeFixedCString(devInfo.display_name),
+                        profileModel: decodeFixedCString(devInfo.profile_model),
+                        profileTier: devInfo.profile_tier,
+                        isEnabled: devInfo.is_enabled != 0,
+                        connectionState: devInfo.connection_state
+                    ))
+                }
             }
+            return devices
         }
-        return devices
     }
 
     private func startInspectorTracker() {
@@ -260,9 +278,7 @@ final class NexControlBridge {
                     self.autoSelectFirstCompatibleDeviceIfNeeded()
                 }
 
-                var snap = NexControlTelemetrySnapshot()
-                snap.struct_size = MemoryLayout<NexControlTelemetrySnapshot>.size
-                if nexcontrol_hub_get_telemetry(&snap) == 0 {
+                if let snap = self.currentTelemetry() {
                     let isConnected = (snap.midi_connected != 0)
                     let rawDevName = decodeFixedCString(snap.midi_device_name)
                     let devName = (isConnected && !rawDevName.isEmpty) ? rawDevName : "None"

@@ -345,23 +345,12 @@ namespace MCAppsTools.Services
             {
                 if (!_isRunning) return;
 
+                _isRunning = false;
                 ctsToDispose = _trackerCts;
                 _trackerCts = null;
                 trackerToWait = _trackerTask;
                 _trackerTask = null;
 
-                ctsToDispose?.Cancel();
-
-                try
-                {
-                    nexcontrol_hub_stop();
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"[NexControlBridge] Stop failed: {ex}");
-                }
-
-                _isRunning = false;
                 _status = NexControlHubStatus.Stopped;
                 _midiDeviceName = null;
                 _lastObservedTicks = 0;
@@ -377,6 +366,14 @@ namespace MCAppsTools.Services
 
             try
             {
+                ctsToDispose?.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+
+            try
+            {
                 trackerToWait?.Wait(TimeSpan.FromSeconds(1));
             }
             catch (Exception ex)
@@ -384,6 +381,18 @@ namespace MCAppsTools.Services
                 Debug.WriteLine($"[NexControlBridge] Tracker join warning: {ex}");
             }
             ctsToDispose?.Dispose();
+
+            lock (SyncLock)
+            {
+                try
+                {
+                    nexcontrol_hub_stop();
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[NexControlBridge] Stop failed: {ex}");
+                }
+            }
 
             InvokeStateChanged(false, false);
         }
@@ -472,7 +481,12 @@ namespace MCAppsTools.Services
 
                     if (!best.HasValue) return;
 
-                    int rc = nexcontrol_hub_set_port_enabled(best.Value.PortId, 1);
+                    int rc;
+                    lock (SyncLock)
+                    {
+                        if (!_isRunning) return;
+                        rc = nexcontrol_hub_set_port_enabled(best.Value.PortId, 1);
+                    }
                     if (rc == 0)
                     {
                         UpdateAllowedPortPersistenceUnlocked(best.Value.PortId, true);
@@ -490,10 +504,14 @@ namespace MCAppsTools.Services
             if (string.IsNullOrWhiteSpace(portId)) return -1;
             lock (PortsConfigLock)
             {
-                if (!IsRunning) return -1;
                 try
                 {
-                    int rc = nexcontrol_hub_set_port_enabled(portId, enabled ? (byte)1 : (byte)0);
+                    int rc;
+                    lock (SyncLock)
+                    {
+                        if (!_isRunning) return -1;
+                        rc = nexcontrol_hub_set_port_enabled(portId, enabled ? (byte)1 : (byte)0);
+                    }
                     if (rc == 0)
                     {
                         UpdateAllowedPortPersistenceUnlocked(portId, enabled);
@@ -648,7 +666,11 @@ namespace MCAppsTools.Services
 
             try
             {
-                return nexcontrol_hub_set_generic_encoder_mode(encoderMode);
+                lock (SyncLock)
+                {
+                    if (!_isRunning) return -1;
+                    return nexcontrol_hub_set_generic_encoder_mode(encoderMode);
+                }
             }
             catch (Exception ex)
             {
@@ -700,7 +722,14 @@ namespace MCAppsTools.Services
                         StructSize = (nuint)Marshal.SizeOf<NexControlTelemetrySnapshotNative>()
                     };
 
-                    if (nexcontrol_hub_get_telemetry(ref native) == 0)
+                    int telemetryResult;
+                    lock (SyncLock)
+                    {
+                        if (!_isRunning) break;
+                        telemetryResult = nexcontrol_hub_get_telemetry(ref native);
+                    }
+
+                    if (telemetryResult == 0)
                     {
                         var snap = FromNative(in native);
                         var isConnected = snap.MidiConnected != 0;

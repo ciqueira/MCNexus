@@ -20,9 +20,19 @@ namespace MCAppsTools
         };
 
         private readonly HttpClient _httpClient;
+        private readonly object _rateLimitLock = new();
         private DateTimeOffset? _rateLimitedUntil;
 
-        public DateTimeOffset? RateLimitedUntil => _rateLimitedUntil;
+        public DateTimeOffset? RateLimitedUntil
+        {
+            get
+            {
+                lock (_rateLimitLock)
+                {
+                    return _rateLimitedUntil;
+                }
+            }
+        }
 
         public AppBackendService()
             : this(new HttpClient(), new SessionTokenStore())
@@ -440,36 +450,45 @@ namespace MCAppsTools
 
         public void ClearRateLimitCooldown()
         {
-            _rateLimitedUntil = null;
+            lock (_rateLimitLock)
+            {
+                _rateLimitedUntil = null;
+            }
         }
 
         private void EnforceRateLimitCooldown()
         {
-            if (_rateLimitedUntil is null)
+            DateTimeOffset? limitedUntil;
+            lock (_rateLimitLock)
             {
-                return;
+                limitedUntil = _rateLimitedUntil;
+                if (limitedUntil is null)
+                {
+                    return;
+                }
+
+                if (DateTimeOffset.UtcNow >= limitedUntil.Value)
+                {
+                    _rateLimitedUntil = null;
+                    return;
+                }
             }
 
-            if (DateTimeOffset.UtcNow < _rateLimitedUntil.Value)
-            {
-                var remaining = Math.Max(1, (int)Math.Ceiling((_rateLimitedUntil.Value - DateTimeOffset.UtcNow).TotalSeconds));
-                var timeDesc = remaining >= 60
-                    ? $"{(remaining + 59) / 60} minute{((remaining + 59) / 60 == 1 ? "" : "s")}"
-                    : $"{remaining} second{(remaining == 1 ? "" : "s")}";
-                var message = $"Too many requests. Please try again in about {timeDesc}.";
+            var remaining = Math.Max(1, (int)Math.Ceiling((limitedUntil.Value - DateTimeOffset.UtcNow).TotalSeconds));
+            var timeDesc = remaining >= 60
+                ? $"{(remaining + 59) / 60} minute{((remaining + 59) / 60 == 1 ? "" : "s")}"
+                : $"{remaining} second{(remaining == 1 ? "" : "s")}";
+            var message = $"Too many requests. Please try again in about {timeDesc}.";
 
-                throw new AppBackendException(
-                    AppBackendErrorKind.Http,
-                    message,
-                    statusCode: HttpStatusCode.TooManyRequests,
-                    payload: new AppBackendErrorDto
-                    {
-                        Code = "rate_limited",
-                        Message = message
-                    });
-            }
-
-            _rateLimitedUntil = null;
+            throw new AppBackendException(
+                AppBackendErrorKind.Http,
+                message,
+                statusCode: HttpStatusCode.TooManyRequests,
+                payload: new AppBackendErrorDto
+                {
+                    Code = "rate_limited",
+                    Message = message
+                });
         }
 
         private void RegisterRateLimit(string? retryAfter)
@@ -485,7 +504,10 @@ namespace MCAppsTools
                 interval = TimeSpan.FromMinutes(5);
             }
 
-            _rateLimitedUntil = DateTimeOffset.UtcNow.Add(interval);
+            lock (_rateLimitLock)
+            {
+                _rateLimitedUntil = DateTimeOffset.UtcNow.Add(interval);
+            }
         }
 
         private static TimeSpan? ParseRetryAfterInterval(string? raw)

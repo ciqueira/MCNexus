@@ -6,7 +6,7 @@ namespace MCAppsTools
     /// </summary>
     public sealed class SdkLicenseInfo
     {
-        public LicenseEdition Edition { get; init; } = LicenseEdition.Full;
+        public LicenseEdition? Edition { get; init; }
         public int ActivationsUsed { get; init; }
         public int MaxActivations { get; init; }
         public string? ActivationUsage { get; init; }

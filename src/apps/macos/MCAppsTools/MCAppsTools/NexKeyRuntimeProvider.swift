@@ -128,14 +128,6 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
             guard let userData else { return }
             let ctx = Unmanaged<NexKeyHandleContext>.fromOpaque(userData).takeUnretainedValue()
             ctx.syncSignal.bump()
-            var snapshot = NexKeyRuntimeLicenseSnapshot()
-            snapshot.struct_size = MemoryLayout<NexKeyRuntimeLicenseSnapshot>.size
-            if nexkeyruntime_license_get_snapshot(ctx.handle, &snapshot) == NEXKEYRUNTIME_OK {
-                if snapshot.max_activations > 0 {
-                    ctx.lastActivationsUsed = snapshot.activations_used
-                    ctx.lastMaxActivations = snapshot.max_activations
-                }
-            }
             DispatchQueue.main.async {
                 NotificationCenter.default.post(
                     name: .nexKeyLicenseDidSync,
@@ -214,7 +206,6 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
             return unsupportedProductError(for: product)
         }
 
-        _ = nexkeyruntime_license_set_variant(context.handle, context.entry.variant)
         guard nexkeyruntime_license_set_license_key(context.handle, key) == NEXKEYRUNTIME_OK else {
             return .error(AppMessages.text(.sdkSetLicenseKeyFailed, key))
         }
@@ -269,7 +260,6 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
             return .error(AppMessages.text(.sdkProductConfigurationMissing, product.displayName))
         }
 
-        _ = nexkeyruntime_license_set_variant(context.handle, context.entry.variant)
         if let key = key?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty {
             _ = nexkeyruntime_license_set_license_key(context.handle, key)
         }
@@ -307,21 +297,13 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
     }
 
     private func validateSync(product: AppProduct) -> LicenseValidationStatus {
-        if let localContext = localActivationContextSync(product: product) {
-            var snapshot = NexKeyRuntimeLicenseSnapshot()
-            snapshot.struct_size = MemoryLayout<NexKeyRuntimeLicenseSnapshot>.size
-            guard nexkeyruntime_license_get_snapshot(localContext.handle, &snapshot) == NEXKEYRUNTIME_OK else {
-                return .notActivated
-            }
+        if let localContext = localActivationContextSync(product: product),
+           let snapshot = readCurrentSnapshotSync(for: localContext.context) {
             return validationStatus(for: snapshot.status)
         }
 
-        guard let context = context(for: product) else { return .notActivated }
-        _ = nexkeyruntime_license_set_variant(context.handle, context.entry.variant)
-        _ = nexkeyruntime_license_load_local(context.handle)
-        var snapshot = NexKeyRuntimeLicenseSnapshot()
-        snapshot.struct_size = MemoryLayout<NexKeyRuntimeLicenseSnapshot>.size
-        guard nexkeyruntime_license_get_snapshot(context.handle, &snapshot) == NEXKEYRUNTIME_OK else {
+        guard let context = context(for: product),
+              let snapshot = readCurrentSnapshotSync(for: context) else {
             return .notActivated
         }
         return validationStatus(for: snapshot.status)
@@ -352,7 +334,6 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
         guard let context = localActivationContextSync(product: product)?.context ?? context(for: product) else {
             return .notActivated
         }
-        _ = nexkeyruntime_license_set_variant(context.handle, context.entry.variant)
         if let key = key?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty {
             _ = nexkeyruntime_license_set_license_key(context.handle, key)
         }
@@ -434,16 +415,15 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
             return nil
         }
 
-        _ = nexkeyruntime_license_set_variant(context.handle, context.entry.variant)
-        var snapshot = NexKeyRuntimeLicenseSnapshot()
-        snapshot.struct_size = MemoryLayout<NexKeyRuntimeLicenseSnapshot>.size
-        if nexkeyruntime_license_get_snapshot(context.handle, &snapshot) != NEXKEYRUNTIME_OK || snapshot.status == NEXKEYRUNTIME_LICENSE_UNKNOWN {
-            _ = nexkeyruntime_license_load_local(context.handle)
-            _ = nexkeyruntime_license_get_snapshot(context.handle, &snapshot)
+        guard let snapshot = readCurrentSnapshotSync(for: context) else {
+            return nil
         }
 
         switch snapshot.status {
-        case NEXKEYRUNTIME_LICENSE_ACTIVE, NEXKEYRUNTIME_LICENSE_OFFLINE_GRACE:
+        case NEXKEYRUNTIME_LICENSE_ACTIVE,
+             NEXKEYRUNTIME_LICENSE_OFFLINE_GRACE,
+             NEXKEYRUNTIME_LICENSE_OFFLINE_GRACE_EXPIRED,
+             NEXKEYRUNTIME_LICENSE_SUSPENDED:
             break
         default:
             return nil
@@ -495,11 +475,7 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
     private func activatedKeySync(context: NexKeyHandleContext) -> String? {
         guard let cachedKey = context.lastActivatedKey else { return nil }
 
-        _ = nexkeyruntime_license_set_variant(context.handle, context.entry.variant)
-        _ = nexkeyruntime_license_load_local(context.handle)
-        var snapshot = NexKeyRuntimeLicenseSnapshot()
-        snapshot.struct_size = MemoryLayout<NexKeyRuntimeLicenseSnapshot>.size
-        guard nexkeyruntime_license_get_snapshot(context.handle, &snapshot) == NEXKEYRUNTIME_OK else {
+        guard let snapshot = readCurrentSnapshotSync(for: context) else {
             return nil
         }
         // ONLY the two statuses that mean "there is no local state here at
@@ -530,27 +506,47 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
         guard productDataResolver.entry(for: product) != nil else { return nil }
         return await withCheckedContinuation { continuation in
             sdkQueue.async { [self] in
-                continuation.resume(returning: localActivationContextSync(product: product)?.activationId)
+                guard let local = localActivationContextSync(product: product),
+                      !local.activationId.isEmpty else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                continuation.resume(returning: local.activationId)
             }
         }
     }
 
-    func requestAutomaticSyncIfCovered(
+    func ensurePollerAndSyncIfDue(
         key: String,
         activationId: String?,
         for product: AppProduct
     ) async -> Bool {
         guard productDataResolver.entry(for: product) != nil else { return false }
+        let trimmedKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedKey.isEmpty else { return false }
         return await withCheckedContinuation { continuation in
             sdkQueue.async { [self] in
                 guard let local = localActivationContextSync(product: product),
-                      activationId == nil || activationId == local.activationId,
-                      nexkeyruntime_license_set_license_key(local.context.handle, key) == NEXKEYRUNTIME_OK else {
+                      activationId == nil || local.activationId.isEmpty || activationId == local.activationId else {
+                    continuation.resume(returning: false)
+                    return
+                }
+                if let cached = local.context.lastActivatedKey, cached != trimmedKey {
+                    continuation.resume(returning: false)
+                    return
+                }
+                guard nexkeyruntime_license_set_license_key(local.context.handle, trimmedKey) == NEXKEYRUNTIME_OK,
+                      let snapshot = readCurrentSnapshotSync(for: local.context) else {
                     continuation.resume(returning: false)
                     return
                 }
 
-                _ = nexkeyruntime_license_load_local(local.context.handle)
+                let nowEpoch = Int64(Date().timeIntervalSince1970)
+                guard snapshot.sync_after > 0, nowEpoch >= snapshot.sync_after else {
+                    continuation.resume(returning: false)
+                    return
+                }
+
                 continuation.resume(returning:
                     nexkeyruntime_license_request_sync(local.context.handle, 0) == NEXKEYRUNTIME_OK)
             }
@@ -563,21 +559,55 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
         var handle: OpaquePointer { context.handle }
     }
 
+    /// Preserves in-memory transient poller verdicts (such as `SUSPENDED`,
+    /// `EXPIRED`, `REVOKED`, `ACTIVATION_REMOVED`) that are not stored in the
+    /// on-disk receipt, while calling `load_local` for all other states so
+    /// external activations, offline expiry and poller startup are never stale.
+    private func readCurrentSnapshotSync(for context: NexKeyHandleContext) -> NexKeyRuntimeLicenseSnapshot? {
+        var snapshot = NexKeyRuntimeLicenseSnapshot()
+        snapshot.struct_size = MemoryLayout<NexKeyRuntimeLicenseSnapshot>.size
+        if nexkeyruntime_license_get_snapshot(context.handle, &snapshot) == NEXKEYRUNTIME_OK {
+            switch snapshot.status {
+            case NEXKEYRUNTIME_LICENSE_SUSPENDED,
+                 NEXKEYRUNTIME_LICENSE_EXPIRED,
+                 NEXKEYRUNTIME_LICENSE_REVOKED,
+                 NEXKEYRUNTIME_LICENSE_ACTIVATION_REMOVED:
+                return snapshot
+            default:
+                break
+            }
+        }
+        _ = nexkeyruntime_license_load_local(context.handle)
+        snapshot = NexKeyRuntimeLicenseSnapshot()
+        snapshot.struct_size = MemoryLayout<NexKeyRuntimeLicenseSnapshot>.size
+        guard nexkeyruntime_license_get_snapshot(context.handle, &snapshot) == NEXKEYRUNTIME_OK else {
+            return nil
+        }
+        return snapshot
+    }
+
     private func localActivationContextSync(product: AppProduct) -> LocalActivationContext? {
         for scope in [NEXKEYRUNTIME_SCOPE_USER, NEXKEYRUNTIME_SCOPE_SYSTEM] {
-            guard let context = context(for: product, scope: scope) else { continue }
-            _ = nexkeyruntime_license_set_variant(context.handle, context.entry.variant)
-            _ = nexkeyruntime_license_load_local(context.handle)
-            var snapshot = NexKeyRuntimeLicenseSnapshot()
-            snapshot.struct_size = MemoryLayout<NexKeyRuntimeLicenseSnapshot>.size
-            guard nexkeyruntime_license_get_snapshot(context.handle, &snapshot) == NEXKEYRUNTIME_OK,
-                  snapshot.status == NEXKEYRUNTIME_LICENSE_ACTIVE || snapshot.status == NEXKEYRUNTIME_LICENSE_OFFLINE_GRACE else {
+            guard let context = context(for: product, scope: scope),
+                  let snapshot = readCurrentSnapshotSync(for: context) else {
                 continue
+            }
+            switch snapshot.status {
+            case NEXKEYRUNTIME_LICENSE_NOT_ACTIVATED, NEXKEYRUNTIME_LICENSE_UNKNOWN:
+                continue
+            default:
+                break
             }
             let activationId = withUnsafeBytes(of: snapshot.activation_id) { raw -> String in
                 String(decoding: raw.prefix(while: { $0 != 0 }), as: UTF8.self)
             }
-            guard !activationId.isEmpty else { continue }
+            if activationId.isEmpty {
+                let isPostRemovalVerdict = snapshot.status == NEXKEYRUNTIME_LICENSE_REVOKED
+                    || snapshot.status == NEXKEYRUNTIME_LICENSE_ACTIVATION_REMOVED
+                guard isPostRemovalVerdict && context.lastActivatedKey != nil else {
+                    continue
+                }
+            }
             return LocalActivationContext(context: context, activationId: activationId)
         }
         return nil
@@ -597,7 +627,7 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
                 if let cached = ctx.lastActivatedKey {
                     if cached == key {
                         _ = nexkeyruntime_license_set_license_key(ctx.handle, key)
-                        _ = nexkeyruntime_license_load_local(ctx.handle)
+                        _ = readCurrentSnapshotSync(for: ctx)
                         continuation.resume(returning: true)
                     } else {
                         continuation.resume(returning: false)
@@ -614,7 +644,17 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
                 }
                 ctx.lastActivatedKey = key
                 _ = nexkeyruntime_license_set_license_key(ctx.handle, key)
-                _ = nexkeyruntime_license_load_local(ctx.handle)
+                // Reload once after setting the key so `startPollerLocked` can attach
+                // when the handle was originally loaded before the key was set, unless
+                // an in-memory non-active verdict is already present.
+                var snapshot = NexKeyRuntimeLicenseSnapshot()
+                snapshot.struct_size = MemoryLayout<NexKeyRuntimeLicenseSnapshot>.size
+                if nexkeyruntime_license_get_snapshot(ctx.handle, &snapshot) != NEXKEYRUNTIME_OK ||
+                   snapshot.status == NEXKEYRUNTIME_LICENSE_ACTIVE ||
+                   snapshot.status == NEXKEYRUNTIME_LICENSE_OFFLINE_GRACE ||
+                   snapshot.status == NEXKEYRUNTIME_LICENSE_UNKNOWN {
+                    _ = nexkeyruntime_license_load_local(ctx.handle)
+                }
                 continuation.resume(returning: true)
             }
         }

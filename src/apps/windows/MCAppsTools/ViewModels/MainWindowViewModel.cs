@@ -57,10 +57,9 @@ namespace MCAppsTools
         private string? _latestAppVersion;
         private readonly DispatcherTimer _uiTimer;
         private bool _isSdkSnapshotRefreshRunning;
+        private bool _pendingSdkSnapshotRefresh;
         private bool _isSyncRunning;
         private bool _isInstallationInteractionLocked;
-        private readonly HashSet<string> _completedStartupSdkSyncKeys = new(StringComparer.OrdinalIgnoreCase);
-        private readonly HashSet<string> _startupSdkSyncInFlight = new(StringComparer.OrdinalIgnoreCase);
         private DateTime? _lastSuccessfulSyncDate;
         private DateTime? _lastReleasesCheckDate;
         private ReleasesCheckResponseDto? _cachedReleasesCheckResponse;
@@ -507,7 +506,12 @@ namespace MCAppsTools
         private void StartBackgroundTimers()
         {
             // Calm heartbeat: 45 minutes (2700s)
-            _heartbeatTimer = new System.Threading.Timer(async _ =>
+            _heartbeatTimer = new System.Threading.Timer(_ => _ = HandleHeartbeatTickAsync(), null, TimeSpan.FromSeconds(2700), TimeSpan.FromSeconds(2700));
+        }
+
+        private async Task HandleHeartbeatTickAsync()
+        {
+            try
             {
                 await RunOnDispatcherAsync(async () =>
                 {
@@ -522,7 +526,11 @@ namespace MCAppsTools
                     await SyncAllLicensesAsync(trigger: "heartbeat");
                     await CheckForAppUpdatesAsync();
                 });
-            }, null, TimeSpan.FromSeconds(2700), TimeSpan.FromSeconds(2700));
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[Heartbeat] Error: {ex}");
+            }
         }
 
         private DateTime _lastAppActivatedTime = DateTime.MinValue;
@@ -553,43 +561,81 @@ namespace MCAppsTools
             {
                 _ = SyncAllLicensesAsync(trigger: "app-open");
             }
-            _ = RefreshLicensesFromSdkSilentlyAsync();
+            if (IsNetworkAvailable)
+            {
+                _ = RunAppActivatedSdkRefreshAsync();
+            }
+            else
+            {
+                _ = RefreshLicensesFromSdkSilentlyAsync();
+            }
         }
 
-        private async Task RequestAutomaticSdkSyncIfDueAsync(
-            ILicenseRuntimeProvider provider,
-            PluginLicenseItem license,
-            string activationId)
+        private async Task RunAppActivatedSdkRefreshAsync()
         {
-            var coverageKey = SdkCoverageKey(license.ProductId, activationId);
-            if (_completedStartupSdkSyncKeys.Contains(coverageKey) ||
-                !_startupSdkSyncInFlight.Add(coverageKey))
-            {
-                return;
-            }
+            await EnsurePollerAndSyncIfDueAsync();
+            await RefreshLicensesFromSdkSilentlyAsync();
+        }
 
-            try
+        private async Task EnsurePollerAndSyncIfDueAsync()
+        {
+            foreach (var license in Licenses.ToList())
             {
-                var didRequest = await provider.RequestAutomaticSyncIfCoveredAsync(
+                if (!Licenses.Contains(license) ||
+                    license.Runtime != LicenseRuntime.NexkeyRuntimeV1 ||
+                    license.IsRevoked ||
+                    license.IsCredentialMissing ||
+                    license.LifecycleState is PluginLifecycleState.Activating or PluginLifecycleState.Deactivating)
+                {
+                    continue;
+                }
+
+                if (string.IsNullOrEmpty(license.Variant) || license.Variant == "download:default")
+                {
+                    var deduced = NexKeyReceiptInspector.DeduceReceipt(license.TenantId ?? license.ProductId, license.PluginName);
+                    if (deduced != null)
+                    {
+                        license.Variant = deduced.Variant;
+                        if (string.IsNullOrEmpty(license.ActivationId))
+                        {
+                            license.ActivationId = deduced.ActivationId;
+                        }
+                    }
+                }
+
+                var provider = _licenseRuntimeRouter.Provider(license.Runtime);
+                if (provider is null)
+                {
+                    continue;
+                }
+
+                var adopted = await provider.AdoptLocalActivationAsync(
                     license.ProductId,
                     license.DisplayKey,
-                    activationId,
+                    license.ActivationId,
                     license.Variant,
                     license.PluginName);
-                if (didRequest)
+                if (!adopted)
                 {
-                    _completedStartupSdkSyncKeys.Add(coverageKey);
+                    continue;
                 }
-            }
-            finally
-            {
-                _startupSdkSyncInFlight.Remove(coverageKey);
-            }
-        }
 
-        private static string SdkCoverageKey(string productId, string activationId)
-        {
-            return $"{productId}:{activationId}";
+                if (string.IsNullOrEmpty(license.ActivationId))
+                {
+                    var localActId = await provider.LocalActivationIdentifierAsync(license.ProductId, license.Variant, license.PluginName);
+                    if (!string.IsNullOrEmpty(localActId))
+                    {
+                        license.ActivationId = localActId;
+                    }
+                }
+
+                _ = await provider.EnsurePollerAndSyncIfDueAsync(
+                    license.ProductId,
+                    license.DisplayKey,
+                    license.ActivationId,
+                    license.Variant,
+                    license.PluginName);
+            }
         }
 
         private async Task RefreshLicensesFromSdkSilentlyAsync()
@@ -599,17 +645,28 @@ namespace MCAppsTools
 
         private async Task RefreshSDKSnapshotAsync()
         {
-            if (_isSdkSnapshotRefreshRunning || IsBusy || _isInstallationInteractionLocked || Licenses.Any(l => l.LifecycleState == PluginLifecycleState.Activating))
+            if (_isSdkSnapshotRefreshRunning)
+            {
+                _pendingSdkSnapshotRefresh = true;
+                return;
+            }
+            if (IsBusy || _isInstallationInteractionLocked || Licenses.Any(l => l.LifecycleState == PluginLifecycleState.Activating))
             {
                 return;
             }
 
             _isSdkSnapshotRefreshRunning = true;
+            _pendingSdkSnapshotRefresh = false;
             var changed = false;
+            var betaChannelChanged = false;
             try
             {
-                foreach (var l in Licenses)
+                foreach (var l in Licenses.ToList())
                 {
+                    if (!Licenses.Contains(l))
+                    {
+                        continue;
+                    }
                     // SkipLocalActivation is `true` unconditionally for every
                     // OpenKey license (legacy included — it predates Fase 5
                     // and only ever meant "no Cryptlex call"), so on its own
@@ -682,6 +739,10 @@ namespace MCAppsTools
                     {
                         sdkStatus = await provider.ValidateAsync(l.ProductId, l.ProductData);
                     }
+                    if (!Licenses.Contains(l))
+                    {
+                        continue;
+                    }
                     switch (sdkStatus)
                     {
                         case SdkLicenseStatus.Active:
@@ -708,16 +769,26 @@ namespace MCAppsTools
                             if (l.Runtime == LicenseRuntime.NexkeyRuntimeV1)
                             {
                                 var info = await provider.GetLicenseInfoAsync(l.ProductId, l.DisplayKey, l.Variant, l.PluginName);
-                                if (info != null)
+                                if (info != null && Licenses.Contains(l))
                                 {
                                     if (!string.IsNullOrEmpty(info.ActivationUsage) && l.ActivationUsage != info.ActivationUsage)
                                     {
                                         l.ActivationUsage = info.ActivationUsage;
                                         changed = true;
                                     }
-                                    if (l.Edition != info.Edition)
+                                    if (info.Edition.HasValue && l.Edition != info.Edition.Value)
                                     {
-                                        l.Edition = info.Edition;
+                                        var oldEdition = l.Edition;
+                                        l.Edition = info.Edition.Value;
+                                        if ((oldEdition == LicenseEdition.Demo || oldEdition == LicenseEdition.Trial) && l.Edition == LicenseEdition.Full)
+                                        {
+                                            l.FeedbackMessage = "Upgraded to Full!";
+                                            l.FeedbackBrush = Brushes.StatusActive;
+                                        }
+                                        if ((oldEdition == LicenseEdition.Beta) != (l.Edition == LicenseEdition.Beta))
+                                        {
+                                            betaChannelChanged = true;
+                                        }
                                         changed = true;
                                     }
                                 }
@@ -741,6 +812,23 @@ namespace MCAppsTools
                                 l.FeedbackMessage = "Suspended key";
                                 l.FeedbackBrush = Brushes.StatusWarning;
                                 changed = true;
+                            }
+                            if (l.Runtime == LicenseRuntime.NexkeyRuntimeV1)
+                            {
+                                var suspendedInfo = await provider.GetLicenseInfoAsync(l.ProductId, l.DisplayKey, l.Variant, l.PluginName);
+                                if (suspendedInfo != null && Licenses.Contains(l))
+                                {
+                                    if (!string.IsNullOrEmpty(suspendedInfo.ActivationUsage) && l.ActivationUsage != suspendedInfo.ActivationUsage)
+                                    {
+                                        l.ActivationUsage = suspendedInfo.ActivationUsage;
+                                        changed = true;
+                                    }
+                                    if (suspendedInfo.Edition.HasValue && l.Edition != suspendedInfo.Edition.Value)
+                                    {
+                                        l.Edition = suspendedInfo.Edition.Value;
+                                        changed = true;
+                                    }
+                                }
                             }
                             break;
                         case SdkLicenseStatus.Revoked:
@@ -792,6 +880,18 @@ namespace MCAppsTools
             {
                 _isSdkSnapshotRefreshRunning = false;
             }
+
+            if (_pendingSdkSnapshotRefresh)
+            {
+                _pendingSdkSnapshotRefresh = false;
+                await RefreshSDKSnapshotAsync();
+                return;
+            }
+
+            if (betaChannelChanged && IsNetworkAvailable && !_isSyncRunning)
+            {
+                _ = SyncAllLicensesAsync(trigger: "edition-change");
+            }
         }
 
         private static async Task RunOnDispatcherAsync(Func<Task> action)
@@ -804,7 +904,7 @@ namespace MCAppsTools
                 }
                 else
                 {
-                    await dispatcher.InvokeAsync(async () => await action());
+                    await dispatcher.InvokeAsync(action).Task.Unwrap();
                 }
             }
             else
@@ -832,53 +932,6 @@ namespace MCAppsTools
         private async Task HandleNexKeyLicenseSyncedAsync(string tenantId, string? variant)
         {
             await RefreshSDKSnapshotAsync();
-
-            var anyChanged = false;
-            foreach (var lic in Licenses)
-            {
-                if (lic.Runtime != LicenseRuntime.NexkeyRuntimeV1) continue;
-                if (lic.LifecycleState == PluginLifecycleState.Deactivating ||
-                    lic.LifecycleState == PluginLifecycleState.Activating ||
-                    lic.IsRevoked ||
-                    lic.IsCredentialMissing)
-                {
-                    continue;
-                }
-                var matchesTenant = string.Equals(lic.TenantId, tenantId, StringComparison.OrdinalIgnoreCase)
-                    || (string.IsNullOrEmpty(lic.TenantId) && string.Equals(lic.ProductId, tenantId, StringComparison.OrdinalIgnoreCase));
-                if (!matchesTenant) continue;
-                if (!string.IsNullOrEmpty(variant) && !string.IsNullOrEmpty(lic.Variant) &&
-                    !string.Equals(lic.Variant, variant, StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                var provider = _licenseRuntimeRouter.Provider(lic.Runtime);
-                if (provider is null) continue;
-
-                var key = lic.DisplayKey;
-                if (string.IsNullOrWhiteSpace(key)) continue;
-
-                var info = await provider.GetLicenseInfoAsync(lic.ProductId, key, lic.Variant, lic.PluginName);
-                if (info != null)
-                {
-                    if (!string.IsNullOrEmpty(info.ActivationUsage) && lic.ActivationUsage != info.ActivationUsage)
-                    {
-                        lic.ActivationUsage = info.ActivationUsage;
-                        anyChanged = true;
-                    }
-                    if (lic.Edition != info.Edition)
-                    {
-                        lic.Edition = info.Edition;
-                        anyChanged = true;
-                    }
-                }
-            }
-
-            if (anyChanged)
-            {
-                SaveLicenses();
-            }
         }
 
         public void SelectLicense(PluginLicenseItem license, bool ignoreBusy = false)
@@ -1214,12 +1267,19 @@ namespace MCAppsTools
             }
         }
 
+        private static string? ResolveSdkHardwareId()
+        {
+            var guid = MachineGuidReader.Generate();
+            return string.IsNullOrWhiteSpace(guid) ? null : guid;
+        }
+
         private async Task<BackendActivationValidation> ValidateInstallationWithBackendAsync(string normalizedKey, bool activateOnMachine, IEnumerable<ReleaseVersionInfo>? cachedReleases = null)
         {
             var response = await _backendService.ValidateInstallationAsync(new ValidateInstallationRequestDto
             {
                 Key = normalizedKey,
                 MachineFingerprint = MachineFingerprint,
+                HardwareId = ResolveSdkHardwareId(),
                 ActivateOnMachine = activateOnMachine
             });
 
@@ -2352,21 +2412,32 @@ namespace MCAppsTools
                         var provider = _licenseRuntimeRouter.Provider(l.Runtime);
                         if (provider != null)
                         {
-                            var localActId = await provider.LocalActivationIdentifierAsync(l.ProductId, l.Variant, l.PluginName);
-                            if (!string.IsNullOrEmpty(localActId))
+                            sdkCovered = await provider.AdoptLocalActivationAsync(
+                                l.ProductId,
+                                l.DisplayKey,
+                                l.ActivationId,
+                                l.Variant,
+                                l.PluginName);
+                            if (sdkCovered && string.IsNullOrEmpty(l.ActivationId))
                             {
-                                l.ActivationId = localActId;
-                                sdkCovered = await provider.AdoptLocalActivationAsync(
+                                var localActId = await provider.LocalActivationIdentifierAsync(l.ProductId, l.Variant, l.PluginName);
+                                if (!string.IsNullOrEmpty(localActId))
+                                {
+                                    l.ActivationId = localActId;
+                                }
+                            }
+                            if (sdkCovered && string.Equals(trigger, "startup", StringComparison.Ordinal))
+                            {
+                                _ = await provider.EnsurePollerAndSyncIfDueAsync(
                                     l.ProductId,
                                     l.DisplayKey,
-                                    localActId,
+                                    l.ActivationId,
                                     l.Variant,
                                     l.PluginName);
-                                if (sdkCovered && string.Equals(trigger, "startup", StringComparison.Ordinal))
-                                {
-                                    await RequestAutomaticSdkSyncIfDueAsync(provider, l, localActId);
-                                }
+                            }
 
+                            if (sdkCovered)
+                            {
                                 var sdkInfo = await provider.GetLicenseInfoAsync(l.ProductId, l.DisplayKey, l.Variant, l.PluginName);
                                 if (sdkInfo != null)
                                 {
@@ -2374,7 +2445,10 @@ namespace MCAppsTools
                                     {
                                         l.ActivationUsage = sdkInfo.ActivationUsage;
                                     }
-                                    l.Edition = sdkInfo.Edition;
+                                    if (sdkInfo.Edition.HasValue && l.Edition != sdkInfo.Edition.Value)
+                                    {
+                                        l.Edition = sdkInfo.Edition.Value;
+                                    }
                                 }
                             }
                         }
@@ -2428,6 +2502,7 @@ namespace MCAppsTools
                         var response = await _backendService.SyncBatchAsync(new SyncBatchRequestDto
                         {
                             MachineFingerprint = MachineFingerprint,
+                            HardwareId = ResolveSdkHardwareId(),
                             Items = items.Skip(i).Take(MaxSyncBatchItems).ToList(),
                             OmitReleases = true
                         }, ct);
