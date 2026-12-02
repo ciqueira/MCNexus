@@ -204,6 +204,20 @@ cobrança do serviço e isolamento de tenants.
   duplicadas, contas de pagamento por ambiente, Prices multimoeda, fulfillment
   sem emissão duplicada, promoção automática de edição de avaliação para completa na
   mesma chave e revelação protegida da chave.
+- [x] **Assinaturas recorrentes no Stripe:** sincronização automática do
+  ciclo de vida entre assinaturas no Stripe e a edição da licença em
+  renovações, retentativas de cobrança (`past_due`), cancelamentos,
+  reembolsos totais do ciclo e re-assinatura na mesma chave.
+- [x] **Limite de ativações por compra (multi-seat):** ofertas podem vincular
+  o limite de estações diretamente à quantidade comprada no Stripe (compra
+  única ou assinatura), com aumento imediato de assentos e redução agendada
+  para o fim do ciclo pago com janela de tolerância.
+- [x] **Tratamento automático de estornos e disputas:** webhooks do Stripe
+  para reembolso (`charge.refunded`) e disputa
+  (`charge.dispute.created`/`closed`) rebaixam a chave automaticamente para
+  `Demo` em estornos totais (preservando a recompra na mesma chave) e
+  sincronizam o estado da licença na abertura e no desfecho da disputa em
+  compras únicas e assinaturas.
 - [x] **Registros operacionais de compra:** ofertas, pedidos, pagamentos,
   benefícios de suporte, fulfillment e entrega de e-mail são administrados
   separadamente da licença técnica e ficam visíveis no Back Office.
@@ -249,7 +263,7 @@ ampliação das operações Commerce e avaliação interativa por desenvolvedore
 - [ ] **Cobertura do Commerce em produção, cobrança de planos e operações
   jurídicas:** ampliar a validação controlada para meios de pagamento, moedas,
   revisão pelo Radar, entrega, benefícios de suporte, logs e cenários de
-  recuperação; adicionar fluxos automáticos de reembolso e disputa, modelagem
+  recuperação; adicionar modelagem
   estruturada e imposição de planos de serviço para desenvolvedores,
   visibilidade do país de cobrança, exportações financeiras, cancelamento
   eletrônico e as revisões jurídica e contábil exigidas para o lançamento.

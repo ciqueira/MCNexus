@@ -22,7 +22,7 @@ If the previous computer was lost, reformatted, or is no longer accessible, use 
 
 ### Can I use the same license on two workstations at once?
 
-This depends on the activation limit assigned to the purchased license. Nexus does not automatically increase that limit. If all activations are occupied, deactivate an accessible installation or request support.
+This depends on the activation limit assigned to the purchased license (fixed by the offer or set by the quantity purchased at checkout). For subscriptions with adjustable seats, you can change the seat count in the Stripe Customer Portal; otherwise, if all activations are occupied, deactivate an accessible installation or request support.
 
 ### How do update notifications and rollback work?
 
@@ -62,7 +62,7 @@ No. The **Community** plan is free whenever you do not charge end users, and it 
 
 ### How are purchases and licenses connected?
 
-Stripe processes payments directly on the developer's own Stripe account with **0% platform commission**. After confirmation, Nexus issues or upgrades the license (automatically promoting `Demo` or `Trial` keys to `Full` in place when the buyer uses the same verified email), records auditable legal acceptance, and sends the key via transactional email. See [Commerce & Fulfillment](developers/COMMERCE.md).
+Stripe processes one-time purchases and recurring subscriptions directly on the developer's own Stripe account with **0% platform commission**. After confirmation, Nexus issues or upgrades the license (automatically promoting `Demo` or `Trial` keys to `Full` in place when the buyer uses the same verified email), sets the seat limit from the offer or purchased quantity, syncs subscription renewals and cancellations, records auditable legal acceptance, and sends the key via transactional email. See [Commerce & Fulfillment](developers/COMMERCE.md).
 
 ### Which release channels and editions are supported?
 

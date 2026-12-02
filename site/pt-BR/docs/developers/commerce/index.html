@@ -83,7 +83,7 @@
 <h2 id="1-visão-geral-stripe-direto-com-0-de-comissão">1. Visão Geral (Stripe Direto com 0% de Comissão)</h2>
 <p>O Nexus Commerce conecta o checkout diretamente à conta <strong>Stripe</strong> do próprio desenvolvedor com <strong>0% de comissão da plataforma</strong> (aplicam-se apenas as taxas padrão do Stripe na conta do vendedor; o Nexus não atua como Merchant of Record). Um catálogo de ofertas vincula preço, produto, edição, entitlements por variante, conta de pagamento e as URLs jurídicas exibidas no checkout.</p>
 <ul>
-  <li><strong>Em produção hoje:</strong> Stripe nativo (Payment Links e webhooks verificados).</li>
+  <li><strong>Em produção hoje:</strong> Stripe nativo (compra única, assinaturas recorrentes e licenciamento multi-seat por quantidade via Payment Links e webhooks verificados).</li>
   <li><strong>No roadmap:</strong> adaptadores padronizados de webhook para Lemon Squeezy, Shopify e Pix.</li>
 </ul>
 <h2 id="2-identidade-do-comprador-e-mail-otp-google-github">2. Identidade do Comprador (E-mail OTP, Google, GitHub)</h2>
@@ -97,8 +97,22 @@
 <p>Após a confirmação do pagamento, o webhook bridge registra o pedido e o evento de pagamento, rastreia cada tentativa de entrega por pedido e deduplica retentativas do Stripe para impedir emissão duplicada de chaves. A chave emitida é exibida em tela (revelação única) e enviada por e-mail transacional.</p>
 <h2 id="4-upgrade-na-mesma-chave-de-demotrial-para-full">4. Upgrade na Mesma Chave de Demo/Trial para Full</h2>
 <p>Quando um cliente avalia um plugin com chave <code>Demo</code> ou <code>Trial</code> e depois compra a licença <code>Full</code> usando o <strong>mesmo e-mail verificado</strong>, o Nexus promove automaticamente a chave existente para <code>Full</code>. Na sincronização seguinte, a <code>NexKeyRuntime</code> atualiza <code>edition_enum</code> para <code>NEXKEYRUNTIME_EDITION_FULL</code> sem reinstalar arquivos e sem quebrar timelines ou projetos salvos.</p>
-<h2 id="5-aceite-legal-auditável-e-divisão-de-responsabilidades">5. Aceite Legal Auditável e Divisão de Responsabilidades</h2>
-<p>Cada compra registra o carimbo de data/hora e a versão exata dos Termos, Política de Privacidade e Política de Reembolso aceitos pelo comprador. O desenvolvedor permanece como vendedor direto no Stripe (responsável por configuração fiscal/VAT, preços, suporte funcional e estornos no Stripe Dashboard com revogação manual da chave hoje; a revogação automática por webhook está no roadmap), enquanto o Nexus opera a ponte de checkout, emissão de licença e entrega de credenciais. Veja <a href="/pt-BR/docs/tenant-legal/">Guia Legal para Tenants</a>.</p>
+<h2 id="5-assinaturas-recorrentes-sincronização-de-ciclo-no-stripe">5. Assinaturas Recorrentes (Sincronização de Ciclo no Stripe)</h2>
+<p>O Nexus sincroniza os eventos de assinatura do Stripe diretamente com a chave de licença emitida:</p>
+<ul>
+  <li><strong>Ativa e em retentativa (<code>past_due</code>):</strong> enquanto o Stripe tenta novamente uma cobrança que falhou, a licença permanece <code>Full</code> para não interromper trabalhos em andamento.</li>
+  <li><strong>Cancelada, inadimplente ou reembolso total do ciclo:</strong> quando a assinatura é encerrada (<code>canceled</code>, <code>unpaid</code>) ou recebe reembolso total do ciclo atual, a chave é rebaixada automaticamente para <code>Demo</code>, preservando o histórico da licença. Reembolsos parciais não rebaixam a chave.</li>
+  <li><strong>Re-assinatura na mesma chave:</strong> se o mesmo comprador voltar a assinar depois, a chave existente retorna automaticamente para <code>Full</code>, sem emitir chave duplicada nem quebrar projetos salvos.</li>
+  <li><strong>Sincronização offline:</strong> o rebaixamento entra em vigor nas estações na próxima sincronização em segundo plano ou ao término da janela offline da licença.</li>
+</ul>
+<h2 id="6-limite-de-ativações-por-compra-multi-seat">6. Limite de Ativações por Compra (Multi-Seat)</h2>
+<p>Cada oferta pode usar um limite fixo de máquinas por chave ou definir o limite de ativações diretamente pela quantidade (<code>quantity</code>) comprada no Stripe (<code>1 assento = 1 estação</code>), tanto em compra única quanto em assinatura recorrente:</p>
+<ul>
+  <li><strong>Aumento de assentos:</strong> adicionar assentos em uma assinatura entra em vigor imediatamente na chave de licença.</li>
+  <li><strong>Redução de assentos:</strong> reduzir assentos pelo Stripe Customer Portal entra em vigor no fim do ciclo pago atual. Na virada do ciclo, o comprador tem uma janela de tolerância (<code>2x</code> o intervalo de sincronização) para desativar máquinas extras manualmente; se o uso continuar acima do novo limite, as estações sem atividade há mais tempo são liberadas automaticamente.</li>
+</ul>
+<h2 id="7-aceite-legal-auditável-e-divisão-de-responsabilidades">7. Aceite Legal Auditável e Divisão de Responsabilidades</h2>
+<p>Cada compra registra o carimbo de data/hora e a versão exata dos Termos, Política de Privacidade e Política de Reembolso aceitos pelo comprador. O desenvolvedor permanece como vendedor direto no Stripe (responsável por configuração fiscal/VAT, preços, suporte funcional e estornos no Stripe Dashboard), enquanto o Nexus opera a ponte de checkout, emissão de licença e entrega de credenciais. Webhooks do Stripe para reembolso (<code>charge.refunded</code>) e disputa (<code>charge.dispute.created</code>/<code>closed</code>) atualizam a licença automaticamente: estornos totais em compras únicas ou assinaturas rebaixam a chave para <code>Demo</code> (preservando a mesma chave para recompra futura) e disputas sincronizam o estado da licença na abertura e no desfecho. Veja <a href="/pt-BR/docs/tenant-legal/">Guia Legal para Tenants</a>.</p>
     </article>
   </main>
 

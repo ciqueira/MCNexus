@@ -8,7 +8,7 @@
 
 Nexus Commerce connects checkout directly to the developer's own **Stripe** account with **0% platform commission** (standard Stripe processing fees apply directly on the seller's account, and Nexus is not a Merchant of Record). An offer catalog links price, product, edition, variant entitlements, payment account, and the legal URLs displayed at checkout.
 
-- **Today in production:** native Stripe (Payment Links and verified webhooks).
+- **Today in production:** native Stripe (one-time purchases, recurring subscriptions, and quantity-based multi-seat licensing via Payment Links and verified webhooks).
 - **On the roadmap:** standardized webhook adapters for Lemon Squeezy, Shopify, and Pix.
 
 ## 2. Buyer Identity (Email OTP, Google, GitHub)
@@ -27,6 +27,22 @@ Upon payment confirmation, the webhook bridge records the order and payment even
 
 When a customer evaluates a plugin using a `Demo` or `Trial` key and later purchases a `Full` license using the **same verified email address**, Nexus automatically promotes the existing license key to `Full`. On the next background sync, `NexKeyRuntime` updates `edition_enum` to `NEXKEYRUNTIME_EDITION_FULL` without reinstalling files or breaking existing timelines and projects.
 
-## 5. Auditable Legal Acceptance & Division of Responsibilities
+## 5. Recurring Subscriptions (Stripe Lifecycle Sync)
 
-Every commercial order records the exact timestamp and version of the product's Terms, Privacy Policy, and Refund Policy accepted by the buyer. The developer remains the merchant of record on Stripe (handling VAT/sales tax configuration and product support), sets pricing and refund terms, and processes refunds in the Stripe Dashboard followed by manual license revocation today (automated webhook revocation is on the roadmap); Nexus operates the checkout bridge, license issuance, and credential delivery. See [Tenant Legal Guide](../TENANT_LEGAL_GUIDE.md).
+Nexus synchronizes Stripe subscription events directly with the issued license key:
+
+- **Active and past due:** while Stripe retries a failed payment (`past_due`), the license remains `Full` so work in progress is not interrupted unexpectedly.
+- **Canceled, unpaid, or full-cycle refund:** when a subscription ends (`canceled`, `unpaid`) or receives a full refund for the current billing cycle, the license automatically downgrades to `Demo` while preserving its underlying license status. Partial refunds do not downgrade the key.
+- **In-place resubscription:** if the same buyer resubscribes later, the existing key is promoted back to `Full` automatically without issuing a duplicate key or breaking saved projects.
+- **Offline sync:** downgrades take effect on workstations on the next background sync or when the license's offline window expires.
+
+## 6. Quantity-Based Multi-Seat Licensing
+
+Offers can configure a fixed seat limit per key or derive the activation limit directly from the purchased Stripe `quantity` (`1 seat = 1 workstation`), for both one-time purchases and recurring subscriptions:
+
+- **Seat increases:** adding seats in a subscription applies immediately to the license key.
+- **Seat reductions:** reducing seats in the Stripe Customer Portal takes effect at the end of the current paid billing cycle. After the cycle turns, the buyer gets a grace window (`2x` the sync interval) to deactivate extra machines manually; if the key is still over the new limit, the least recently seen workstations are released automatically.
+
+## 7. Auditable Legal Acceptance & Division of Responsibilities
+
+Every commercial order records the exact timestamp and version of the product's Terms, Privacy Policy, and Refund Policy accepted by the buyer. The developer remains the merchant of record on Stripe (handling VAT/sales tax configuration and product support), sets pricing and refund terms, and processes refunds in the Stripe Dashboard; Nexus operates the checkout bridge, license issuance, and credential delivery. Stripe refund (`charge.refunded`) and dispute (`charge.dispute.created`/`closed`) webhooks update licenses automatically: full refunds on one-time purchases or subscriptions downgrade the key to `Demo` (preserving the key for future in-place repurchase), and disputes sync license state across opening and resolution. See [Tenant Legal Guide](../TENANT_LEGAL_GUIDE.md).

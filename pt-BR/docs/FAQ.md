@@ -22,7 +22,7 @@ Se o computador anterior foi perdido, formatado ou não pode mais ser acessado, 
 
 ### Posso usar a mesma licença em duas estações ao mesmo tempo?
 
-Isso depende do limite de ativações definido para a licença adquirida. O Nexus não amplia esse limite automaticamente. Quando todas as ativações estiverem ocupadas, desative uma instalação acessível ou solicite suporte.
+Isso depende do limite de ativações definido para a licença adquirida (fixo na oferta ou definido pela quantidade comprada no checkout). Em assinaturas com quantidade ajustável, você pode alterar o número de assentos pelo Stripe Customer Portal; nos demais casos, quando todas as ativações estiverem ocupadas, desative uma instalação acessível ou solicite suporte.
 
 ### Como funcionam as notificações de atualização e o rollback?
 
@@ -62,7 +62,7 @@ Não. O plano **Comunidade** é grátis sempre que o produto for gratuito para o
 
 ### Como as compras e licenças são conectadas?
 
-O Stripe processa os pagamentos diretamente na conta Stripe do desenvolvedor com **0% de comissão da plataforma**. Após a confirmação, o Nexus emite ou promove a licença (atualizando chaves `Demo` ou `Trial` para `Full` automaticamente quando o comprador usa o mesmo e-mail verificado), registra o aceite legal auditável e envia a chave por e-mail transacional. Veja [Commerce e Fulfillment](developers/COMMERCE.md).
+O Stripe processa compras únicas e assinaturas recorrentes diretamente na conta Stripe do desenvolvedor com **0% de comissão da plataforma**. Após a confirmação, o Nexus emite ou promove a licença (atualizando chaves `Demo` ou `Trial` para `Full` automaticamente quando o comprador usa o mesmo e-mail verificado), aplica o limite de assentos da oferta ou da quantidade comprada, sincroniza renovações e cancelamentos de assinatura, registra o aceite legal auditável e envia a chave por e-mail transacional. Veja [Commerce e Fulfillment](developers/COMMERCE.md).
 
 ### Quais canais de lançamento e edições são suportados?
 

@@ -195,6 +195,19 @@ access control, onboarding, service billing, and tenant isolation.
   payment accounts, multi-currency Prices, duplicate-safe fulfillment, automatic
   in-place upgrade from evaluation to full editions on the same license key,
   and protected key reveal.
+- [x] **Stripe recurring subscriptions:** automatic lifecycle sync between
+  Stripe subscriptions and license editions across renewals, payment retries
+  (`past_due`), cancellations, full-cycle refunds, and in-place
+  resubscription on the same key.
+- [x] **Quantity-based multi-seat licensing:** offers can bind a license's
+  activation limit directly to the purchased Stripe quantity (one-time or
+  subscription), with immediate seat increases and end-of-cycle seat
+  reductions with a grace window.
+- [x] **Automated refund and dispute handling:** Stripe refund
+  (`charge.refunded`) and dispute (`charge.dispute.created`/`closed`)
+  webhooks automatically downgrade keys to `Demo` on full refunds
+  (preserving in-place repurchase) and sync license state across dispute
+  opening and resolution for both one-time purchases and subscriptions.
 - [x] **Operational purchase records:** offers, orders, payments, support
   benefits, fulfillment, and email delivery are managed separately from the
   technical license and are visible in the Back Office.
@@ -238,7 +251,7 @@ operations, and interactive developer evaluation.
 - [ ] **Commerce production coverage, service billing, and legal operations:**
   expand controlled live validation across payment methods, currencies, Radar
   review, delivery, support benefits, logs, and recovery scenarios; add
-  automated refund and dispute workflows, structured developer plan modeling and
+  structured developer plan modeling and
   enforcement, billing-country visibility, financial exports, electronic
   cancellation, and the required legal and accounting launch reviews.
 - [ ] **Interactive Web Sandbox (Phases 2 and 3) and commercial DCTL package
