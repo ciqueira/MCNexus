@@ -391,6 +391,39 @@ namespace MCAppsTools
             OpenUrl(_viewModel.SupportUrl, "Could not open the support page.", "Online Support");
         }
 
+        private void Feedback_Click(object sender, RoutedEventArgs e)
+        {
+            OpenUrl(_viewModel.FeedbackUrl, "Could not open the feedback page.", "Feedback");
+        }
+
+        private async void CopyLicenseKey_Click(object sender, RoutedEventArgs e)
+        {
+            var key = _viewModel.SelectedLicense?.DisplayKey;
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                return;
+            }
+
+            try
+            {
+                await SetClipboardTextAsync(key);
+                if (sender is Button button)
+                {
+                    button.Content = "Copied";
+                    await Task.Delay(2000);
+                    button.Content = "Copy";
+                }
+            }
+            catch (Exception ex) when (ex is COMException or ExternalException or InvalidOperationException)
+            {
+                MessageBox.Show(
+                    "Could not copy the license key to the clipboard. Try again after closing any app using the clipboard.",
+                    "Copy License Key",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+        }
+
         // All Windows users — Store-installed or Setup-installed — are
         // funneled through the Microsoft Store from here on, not a direct
         // .exe download: the Store keeps itself updated automatically,
@@ -435,30 +468,6 @@ namespace MCAppsTools
         private void DismissAppUpdate_Click(object sender, RoutedEventArgs e)
         {
             _viewModel.DismissAppUpdate();
-        }
-
-        private async void CopyDiagnostics_Click(object sender, RoutedEventArgs e)
-        {
-            var payload = _viewModel.FingerprintCopyValue;
-            if (string.IsNullOrWhiteSpace(payload))
-            {
-                MessageBox.Show("No diagnostics are available to copy.", "Diagnostics", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
-
-            try
-            {
-                await SetClipboardTextAsync(payload);
-                MessageBox.Show("Diagnostics copied to clipboard.", "Diagnostics", MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-            catch (Exception ex) when (ex is COMException or ExternalException or InvalidOperationException)
-            {
-                MessageBox.Show(
-                    $"Could not copy diagnostics to the clipboard.\n\nTry again after closing any app that may be using the clipboard.\n\nDiagnostics:\n{payload}",
-                    "Diagnostics",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-            }
         }
 
         private static async Task SetClipboardTextAsync(string text)

@@ -484,6 +484,7 @@ struct ContentView: View {
     private let activationPanelAnchorID = "activation-panel"
     private let diagnosticsAnchorID = "diagnostics"
     private let supportURL = URL(string: "https://github.com/ciqueira/MCNexus/issues")!
+    private let feedbackURL = URL(string: "https://github.com/ciqueira/MCNexus/issues")!
     private let activeLicenseColumns = Array(
         repeating: GridItem(.flexible(minimum: 0), spacing: 12, alignment: .top),
         count: 3
@@ -496,6 +497,7 @@ struct ContentView: View {
     @State private var isShowingActivationPanel = false
     @State private var isShowingDeactivateConfirmation = false
     @State private var isShowingRemovePluginConfirmation = false
+    @State private var copiedLicenseKeyID: UUID?
     @State private var activationErrorMessage: String?
     @State private var installationStepStatuses: [InstallationStep: StepStatus] = [:]
     @State private var installationFailed = false
@@ -1080,19 +1082,6 @@ struct ContentView: View {
 
     private var diagnosticsInfo: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                Text("Fingerprint ID \(diagnosticsFingerprintCopyValue)")
-                    .font(.custom("Proxima Nova", size: 13).weight(.medium))
-                    .foregroundStyle(.white.opacity(0.82))
-
-                Button("Copy for diagnostics") {
-                    copyDiagnostics()
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-                .pointerCursor()
-            }
-
             HStack(spacing: 12) {
                 Text("App Client Version \(appClientVersion)")
                     .font(.custom("Proxima Nova", size: 13))
@@ -1455,6 +1444,23 @@ struct ContentView: View {
                     }
                 }
             }
+
+            HStack(spacing: 8) {
+                Spacer()
+                Link("Support", destination: supportURL)
+                    .font(.custom("Proxima Nova", size: 12))
+                    .foregroundStyle(.white.opacity(0.55))
+                    .underline()
+                    .pointerCursor()
+                Text("·")
+                    .font(.custom("Proxima Nova", size: 12))
+                    .foregroundStyle(.white.opacity(0.35))
+                Link("Feedback", destination: feedbackURL)
+                    .font(.custom("Proxima Nova", size: 12))
+                    .foregroundStyle(.white.opacity(0.55))
+                    .underline()
+                    .pointerCursor()
+            }
         }
         .panelStyle()
     }
@@ -1515,11 +1521,38 @@ struct ContentView: View {
                         .font(.custom("Proxima Nova", size: 12))
                         .foregroundStyle(.white.opacity(0.5))
 
-                    Text(displayKey)
-                        .font(.custom("Proxima Nova", size: 13).weight(.medium))
-                        .foregroundStyle(.white.opacity(0.92))
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 6) {
+                        Text(displayKey)
+                            .font(.custom("Proxima Nova", size: 13).weight(.medium))
+                            .foregroundStyle(.white.opacity(0.92))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .textSelection(.enabled)
+                            .help(displayKey)
+
+                        Button {
+                            copyLicenseKey(displayKey, for: license.id)
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: copiedLicenseKeyID == license.id ? "checkmark" : "doc.on.doc")
+                                    .font(.system(size: 11, weight: .medium))
+                                if copiedLicenseKeyID == license.id {
+                                    Text("Copied")
+                                        .font(.custom("Proxima Nova", size: 11).weight(.semibold))
+                                }
+                            }
+                            .foregroundStyle(copiedLicenseKeyID == license.id
+                                ? Color(red: 0.37, green: 0.88, blue: 0.63)
+                                : .white.opacity(0.72))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
+                            .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 4))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Copy license key")
+                        .help("Copy license key")
+                        .pointerCursor()
+                    }
                 }
                 .padding(.top, 6)
             }
@@ -1692,28 +1725,6 @@ struct ContentView: View {
                 syncIconRotationDegrees = 0
             }
         }
-    }
-
-    private var diagnosticsFingerprint: String {
-        MachineFingerprint.generate()
-    }
-
-    // The raw hardware identifier used to be shown as-is (P68): a value
-    // support could never search for, since the backoffice only ever stores
-    // and displays fingerprint_hash = sha256(raw fingerprint), never the raw
-    // value itself (appClient/src/utils/hash.ts). Showing the same hash's
-    // prefix here — computed the identical way, over the identical string
-    // this app already sends as the fingerprint — makes the two sides
-    // comparable: support matches on "WHERE fingerprint_hash LIKE
-    // '<prefix>%'" (backOffice/components/ActivationsSection.tsx slices the
-    // same column to 12 chars). This matches what the backoffice shows for a
-    // legacy/Cryptlex-routed activation; a NexKeyRuntime-routed one stores
-    // its own machineBinding (SHA-512 truncated, tenant-scoped) in that same
-    // column instead, which this app does not compute today — a real gap,
-    // not silently glossed over (see PLANO_CONSOLIDADO.md, P68).
-    private var diagnosticsFingerprintCopyValue: String {
-        let digest = SHA256.hash(data: Data(diagnosticsFingerprint.utf8))
-        return digest.prefix(6).map { String(format: "%02x", $0) }.joined()
     }
 
     private var appClientVersion: String {
@@ -3175,11 +3186,18 @@ struct ContentView: View {
         return false
     }
 
-    private func copyDiagnostics() {
+    private func copyLicenseKey(_ key: String, for licenseID: UUID) {
         #if os(macOS)
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(diagnosticsFingerprintCopyValue, forType: .string)
+        NSPasteboard.general.setString(key, forType: .string)
         #endif
+        copiedLicenseKeyID = licenseID
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            if copiedLicenseKeyID == licenseID {
+                copiedLicenseKeyID = nil
+            }
+        }
     }
 
 }

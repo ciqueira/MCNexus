@@ -634,6 +634,13 @@ namespace MCAppsTools
         public Visibility DetailsVisibility => LifecycleState == PluginLifecycleState.Activating ? Visibility.Collapsed : Visibility.Visible;
         public string NewVersionText => $"New: {AvailableVersion}";
         public Visibility NewVersionVisibility => string.IsNullOrWhiteSpace(AvailableVersion) ? Visibility.Collapsed : Visibility.Visible;
+        public Visibility VersionUpToDateVisibility =>
+            string.IsNullOrWhiteSpace(AvailableVersion) &&
+            !string.IsNullOrWhiteSpace(InstalledVersion) &&
+            LifecycleState == PluginLifecycleState.Active &&
+            !IsOfflineGraceExpired
+                ? Visibility.Visible
+                : Visibility.Collapsed;
         public Visibility FeedbackVisibility => string.IsNullOrWhiteSpace(FeedbackMessage) ? Visibility.Collapsed : Visibility.Visible;
         public Visibility DeactivationDateVisibility => LifecycleState == PluginLifecycleState.Deactivating && !string.IsNullOrWhiteSpace(DeactivationDate) ? Visibility.Visible : Visibility.Collapsed;
         public Visibility PreviousVersionsSectionVisibility => LifecycleState is PluginLifecycleState.Deactivating or PluginLifecycleState.Suspended ? Visibility.Collapsed : (FilteredPreviousVersions.Count > 0 ? Visibility.Visible : Visibility.Collapsed);
@@ -864,6 +871,7 @@ namespace MCAppsTools
             OnPropertyChanged(nameof(InstallationTargetVisibility));
             OnPropertyChanged(nameof(InstallationTargetText));
             OnPropertyChanged(nameof(DetailsVisibility));
+            OnPropertyChanged(nameof(VersionUpToDateVisibility));
             OnPropertyChanged(nameof(DeactivationDateVisibility));
             OnPropertyChanged(nameof(PreviousVersionsSectionVisibility));
             OnPropertyChanged(nameof(FilteredPreviousVersions));
