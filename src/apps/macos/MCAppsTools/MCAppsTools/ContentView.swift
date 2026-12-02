@@ -484,7 +484,6 @@ struct ContentView: View {
     private let activationPanelAnchorID = "activation-panel"
     private let diagnosticsAnchorID = "diagnostics"
     private let supportURL = URL(string: "https://github.com/ciqueira/MCNexus/issues")!
-    private let feedbackURL = URL(string: "https://github.com/ciqueira/MCNexus/issues")!
     private let activeLicenseColumns = Array(
         repeating: GridItem(.flexible(minimum: 0), spacing: 12, alignment: .top),
         count: 3
@@ -1443,23 +1442,6 @@ struct ContentView: View {
                         }
                     }
                 }
-            }
-
-            HStack(spacing: 8) {
-                Spacer()
-                Link("Support", destination: supportURL)
-                    .font(.custom("Proxima Nova", size: 12))
-                    .foregroundStyle(.white.opacity(0.55))
-                    .underline()
-                    .pointerCursor()
-                Text("·")
-                    .font(.custom("Proxima Nova", size: 12))
-                    .foregroundStyle(.white.opacity(0.35))
-                Link("Feedback", destination: feedbackURL)
-                    .font(.custom("Proxima Nova", size: 12))
-                    .foregroundStyle(.white.opacity(0.55))
-                    .underline()
-                    .pointerCursor()
             }
         }
         .panelStyle()

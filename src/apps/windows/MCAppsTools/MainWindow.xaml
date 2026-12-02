@@ -304,32 +304,6 @@
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                         </ItemsControl>
-
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0,14,0,0"
-                                    HorizontalAlignment="Right">
-                            <Button Style="{StaticResource PlainButtonStyle}"
-                                    Click="SupportOnline_Click">
-                                <TextBlock Style="{StaticResource BaseTextBlock}"
-                                           Text="Support"
-                                           FontSize="12"
-                                           Foreground="{StaticResource TextMutedBrush}"
-                                           TextDecorations="Underline"/>
-                            </Button>
-                            <TextBlock Style="{StaticResource BaseTextBlock}"
-                                       Text="·"
-                                       FontSize="12"
-                                       Foreground="{StaticResource TextFaintBrush}"
-                                       Margin="8,0"/>
-                            <Button Style="{StaticResource PlainButtonStyle}"
-                                    Click="Feedback_Click">
-                                <TextBlock Style="{StaticResource BaseTextBlock}"
-                                           Text="Feedback"
-                                           FontSize="12"
-                                           Foreground="{StaticResource TextMutedBrush}"
-                                           TextDecorations="Underline"/>
-                            </Button>
-                        </StackPanel>
                     </StackPanel>
                 </Border>
 
@@ -633,32 +607,6 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0,14,0,0"
-                                    HorizontalAlignment="Right">
-                            <Button Style="{StaticResource PlainButtonStyle}"
-                                    Click="SupportOnline_Click">
-                                <TextBlock Style="{StaticResource BaseTextBlock}"
-                                           Text="Support"
-                                           FontSize="12"
-                                           Foreground="{StaticResource TextMutedBrush}"
-                                           TextDecorations="Underline"/>
-                            </Button>
-                            <TextBlock Style="{StaticResource BaseTextBlock}"
-                                       Text="·"
-                                       FontSize="12"
-                                       Foreground="{StaticResource TextFaintBrush}"
-                                       Margin="8,0"/>
-                            <Button Style="{StaticResource PlainButtonStyle}"
-                                    Click="Feedback_Click">
-                                <TextBlock Style="{StaticResource BaseTextBlock}"
-                                           Text="Feedback"
-                                           FontSize="12"
-                                           Foreground="{StaticResource TextMutedBrush}"
-                                           TextDecorations="Underline"/>
-                            </Button>
-                        </StackPanel>
                     </StackPanel>
                 </Border>
 

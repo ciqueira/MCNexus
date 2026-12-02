@@ -318,7 +318,6 @@ namespace MCAppsTools
         }
 
         public string SupportUrl => "https://github.com/ciqueira/MCNexus/issues";
-        public string FeedbackUrl => "https://github.com/ciqueira/MCNexus/issues";
 
         private static string CurrentTimestamp() => DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
 

@@ -392,11 +392,6 @@ namespace MCAppsTools
             OpenUrl(_viewModel.SupportUrl, "Could not open the support page.", "Online Support");
         }
 
-        private void Feedback_Click(object sender, RoutedEventArgs e)
-        {
-            OpenUrl(_viewModel.FeedbackUrl, "Could not open the feedback page.", "Feedback");
-        }
-
         private async void CopyLicenseKey_Click(object sender, RoutedEventArgs e)
         {
             var key = _viewModel.SelectedLicense?.DisplayKey;
