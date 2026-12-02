@@ -528,13 +528,15 @@
                                                            FontSize="15"
                                                            FontWeight="Medium"
                                                            Foreground="{StaticResource TextStrongBrush}"
-                                                           Margin="14,12"/>
+                                                           VerticalAlignment="Center"
+                                                           Margin="14,9"/>
                                                 <TextBlock Grid.Column="1"
                                                            Style="{StaticResource IconTextBlock}"
                                                            Text="{Binding PreviousVersionsChevron}"
                                                            FontSize="12"
                                                            Foreground="{StaticResource TextStrongBrush}"
-                                                           Margin="14,12"/>
+                                                           VerticalAlignment="Center"
+                                                           Margin="14,9"/>
                                             </Grid>
                                         </Button>
                                         <ItemsControl ItemsSource="{Binding FilteredPreviousVersions}"
