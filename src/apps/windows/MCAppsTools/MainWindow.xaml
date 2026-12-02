@@ -349,7 +349,7 @@
                                                FontSize="12"
                                                Foreground="{StaticResource TextMutedBrush}"
                                                Margin="0,14,0,0"/>
-                                    <Grid Margin="0,4,0,0">
+                                    <Grid Margin="0,2,0,0">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
@@ -406,7 +406,7 @@
                                                    FontSize="13"
                                                    FontWeight="Medium"
                                                    Foreground="{StaticResource TextStrongBrush}"
-                                                   Margin="0,4,0,0"/>
+                                                   Margin="0,1,0,0"/>
                                     </StackPanel>
                                 </StackPanel>
                             </Border>
@@ -417,7 +417,7 @@
                                                Text="Plugin"
                                                FontSize="12"
                                                Foreground="{StaticResource TextMutedBrush}"/>
-                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                    <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
                                         <TextBlock Style="{StaticResource BaseTextBlock}"
                                                    Text="{Binding PluginName}"
                                                    FontSize="16"
@@ -451,7 +451,7 @@
                                                Text="Current version"
                                                FontSize="12"
                                                Foreground="{StaticResource TextMutedBrush}"/>
-                                    <WrapPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                    <WrapPanel Orientation="Horizontal" Margin="0,1,0,0">
                                         <TextBlock Style="{StaticResource BaseTextBlock}"
                                                    Text="{Binding InstalledVersionValue}"
                                                    FontSize="16"
@@ -504,15 +504,15 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
                                             <TextBlock Style="{StaticResource BaseTextBlock}" Text="Activation date" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
-                                            <TextBlock Style="{StaticResource BaseTextBlock}" Text="{Binding ActivationDate}" FontSize="13" FontWeight="Medium" Foreground="{StaticResource TextStrongBrush}" Margin="0,4,0,0"/>
+                                            <TextBlock Style="{StaticResource BaseTextBlock}" Text="{Binding ActivationDate}" FontSize="13" FontWeight="Medium" Foreground="{StaticResource TextStrongBrush}" Margin="0,1,0,0"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="1">
                                             <TextBlock Style="{StaticResource BaseTextBlock}" Text="Plugin update date" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
-                                            <TextBlock Style="{StaticResource BaseTextBlock}" Text="{Binding PluginUpdateDate}" FontSize="13" FontWeight="Medium" Foreground="{StaticResource TextStrongBrush}" Margin="0,4,0,0"/>
+                                            <TextBlock Style="{StaticResource BaseTextBlock}" Text="{Binding PluginUpdateDate}" FontSize="13" FontWeight="Medium" Foreground="{StaticResource TextStrongBrush}" Margin="0,1,0,0"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" Visibility="{Binding DeactivationDateVisibility}">
                                             <TextBlock Style="{StaticResource BaseTextBlock}" Text="Deactivation date" FontSize="12" Foreground="{StaticResource TextMutedBrush}"/>
-                                            <TextBlock Style="{StaticResource BaseTextBlock}" Text="{Binding DeactivationDate}" FontSize="13" FontWeight="Medium" Foreground="{StaticResource TextStrongBrush}" Margin="0,4,0,0"/>
+                                            <TextBlock Style="{StaticResource BaseTextBlock}" Text="{Binding DeactivationDate}" FontSize="13" FontWeight="Medium" Foreground="{StaticResource TextStrongBrush}" Margin="0,1,0,0"/>
                                         </StackPanel>
                                     </Grid>
 
