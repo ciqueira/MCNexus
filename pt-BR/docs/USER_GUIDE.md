@@ -91,6 +91,8 @@ Quando o computador anterior ainda está acessível:
 4. Insira a chave e faça a nova ativação.
 5. Instale o plugin.
 
+Para evitar abuso, cada licença permite até 5 desativações em autoatendimento a cada 30 dias. Se esse limite for atingido, a ativação atual continua funcionando normalmente na máquina; entre em contato com o suporte em casos excepcionais.
+
 Quando a máquina anterior não estiver acessível (por perda, falha de hardware ou formatação), abra o formulário de [problema de ativação](https://github.com/ciqueira/MCNexus/issues/new?template=activation_problem.yml). Informe somente os últimos quatro caracteres da chave se uma referência for necessária.
 
 O gerenciamento remoto e totalmente self-service de ativações ainda está no [Roadmap](ROADMAP.md).

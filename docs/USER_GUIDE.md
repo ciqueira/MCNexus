@@ -91,6 +91,8 @@ When the previous computer is still accessible:
 4. Enter the key and activate it.
 5. Install the plugin.
 
+To prevent abuse, each license allows up to 5 self-service deactivations per 30-day rolling window. If you reach that limit, the current activation remains intact on the machine; contact support if you need help with an exceptional transfer.
+
 When the previous machine is unavailable because of loss, hardware failure, or reformatting, open the [activation problem form](https://github.com/ciqueira/MCNexus/issues/new?template=activation_problem.yml). If a key reference is required, provide only its final four characters.
 
 Fully self-service remote activation management remains on the [Roadmap](ROADMAP.md).

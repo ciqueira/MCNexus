@@ -16,7 +16,7 @@ O MCNexus suporta dois backends de licenciamento node-lock vinculados ao hardwar
 A `NexKeyRuntime` é uma biblioteca nativa em C/C++ com ABI C estável (`ABI 1.0`, compatível em toda a série `1.x`) para macOS universal (`arm64` + `x86_64`) e Windows (`x64`, `x86`, `arm64`). Headers públicos, JSON Schemas, exemplos e binários (`BINARY_LICENSE.md`) estão publicados em [ciqueira/NexKeyRuntime](https://github.com/ciqueira/NexKeyRuntime).
 
 1. **Integrada no plugin OFX/DCTL:** chame `nexkeyruntime_license_load_local()` ao carregar o plugin e `nexkeyruntime_license_render_decision()` no callback de render (leitura atômica `< 1 ns` em RAM, sem locks, sem rede e sem I/O de disco).
-2. **Integrada em distribuidor próprio ou aplicação standalone:** execute `nexkeyruntime_license_activate()`, `nexkeyruntime_license_request_sync()` e `nexkeyruntime_license_deactivate()` em threads de trabalho em segundo plano, e use `nexkeyruntime_license_set_headless()` em nodes de render farm ou ferramentas CLI sem interface gráfica.
+2. **Integrada em distribuidor próprio ou aplicação standalone:** execute `nexkeyruntime_license_activate()`, `nexkeyruntime_license_request_sync()` e `nexkeyruntime_license_deactivate()` em threads de trabalho em segundo plano, e use `nexkeyruntime_license_set_headless()` em nodes de render farm ou ferramentas CLI sem interface gráfica. A desativação em autoatendimento (`nexkeyruntime_license_deactivate()`) aplica um limite de 5 desativações por licença a cada 30 dias e preserva o recibo local caso ocorra erro de política ou de servidor.
 
 ## 3. Contrato de Handoff e Snapshot
 

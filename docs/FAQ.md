@@ -16,7 +16,7 @@ Use the plugin's **Get Key** link in [Discovery](DISCOVERY.md) or through its of
 
 ### Can I move a license to another computer?
 
-All licenses use hardware-bound, node-locked activation. If the previous computer is accessible, deactivate the license there before activating it on the new computer. Removing the local key or plugin files alone does not release the activation.
+All licenses use hardware-bound, node-locked activation. If the previous computer is accessible, deactivate the license there before activating it on the new computer. Removing the local key or plugin files alone does not release the activation. Self-service transfers are limited to 5 deactivations per license every 30 days; if the limit is reached, the current machine keeps its active license.
 
 If the previous computer was lost, reformatted, or is no longer accessible, use the [activation problem form](https://github.com/ciqueira/MCNexus/issues/new?template=activation_problem.yml) to request an activation review. Never publish the complete key.
 

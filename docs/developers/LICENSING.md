@@ -16,7 +16,7 @@ MCNexus supports two hardware-bound, node-locked licensing backends through the 
 `NexKeyRuntime` is a native C/C++ library with a stable C ABI (`ABI 1.0`, forward-compatible across `1.x`) for macOS universal (`arm64` + `x86_64`) and Windows (`x64`, `x86`, `arm64`). Public headers, JSON Schemas, examples, and binaries (`BINARY_LICENSE.md`) are published in [ciqueira/NexKeyRuntime](https://github.com/ciqueira/NexKeyRuntime).
 
 1. **Inside an OFX/DCTL plugin:** call `nexkeyruntime_license_load_local()` at plugin load and `nexkeyruntime_license_render_decision()` inside the render callback (atomic `< 1 ns` memory read, zero locks, zero network, zero disk I/O).
-2. **Inside a custom launcher or standalone app:** call `nexkeyruntime_license_activate()`, `nexkeyruntime_license_request_sync()`, and `nexkeyruntime_license_deactivate()` on background worker threads, and call `nexkeyruntime_license_set_headless()` for render-farm or CLI processes without a GUI.
+2. **Inside a custom launcher or standalone app:** call `nexkeyruntime_license_activate()`, `nexkeyruntime_license_request_sync()`, and `nexkeyruntime_license_deactivate()` on background worker threads, and call `nexkeyruntime_license_set_headless()` for render-farm or CLI processes without a GUI. Self-service deactivation (`nexkeyruntime_license_deactivate()`) enforces a limit of 5 deactivations per license every 30 days and preserves the local receipt if a policy or server error occurs.
 
 ## 3. Handoff & Snapshot Contract
 
