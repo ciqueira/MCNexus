@@ -4,7 +4,7 @@ All notable changes to the **MCNexus** client applications for macOS and Windows
 
 ---
 
-## [Unreleased]
+## [0.7.15] - 2026-12-02
 
 ### Changed
 - **Active License Key Layout & Diagnostics Cleanup (macOS & Windows):** Displays the active license key on a single truncated line with a right-aligned copy button and temporary `"Copied"` confirmation, and removes the global `Fingerprint ID` / `Copy for diagnostics` bar from the interface.
