@@ -50,7 +50,7 @@ Full plugin, free key, no expiry.
 
 | Plugin | Get Key |  |
 | --- | --- | --- |
-| Fotufilm<br>[DhaliwalX/fotufilm-engine](https://github.com/DhaliwalX/fotufilm-engine) | [Get Key](https://get.mcnexus.app/fotufilm?utm_source=mcnexus&utm_medium=docs&utm_content=discovery-en) |  |
+| Fotufilm `macOS only`<br>[DhaliwalX/fotufilm-engine](https://github.com/DhaliwalX/fotufilm-engine) | [Get Key](https://get.mcnexus.app/fotufilm?utm_source=mcnexus&utm_medium=docs&utm_content=discovery-en) |  |
 
 ### Creative effects
 

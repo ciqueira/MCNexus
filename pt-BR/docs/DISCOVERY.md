@@ -50,7 +50,7 @@ Plugin completo, chave gratuita, sem prazo de validade.
 
 | Plugin | Obter chave |  |
 | --- | --- | --- |
-| Fotufilm<br>[DhaliwalX/fotufilm-engine](https://github.com/DhaliwalX/fotufilm-engine) | [Obter chave](https://get.mcnexus.app/fotufilm?utm_source=mcnexus&utm_medium=docs&utm_content=discovery-pt) |  |
+| Fotufilm `Somente macOS`<br>[DhaliwalX/fotufilm-engine](https://github.com/DhaliwalX/fotufilm-engine) | [Obter chave](https://get.mcnexus.app/fotufilm?utm_source=mcnexus&utm_medium=docs&utm_content=discovery-pt) |  |
 
 ### Efeitos criativos
 
