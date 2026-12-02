@@ -451,7 +451,7 @@
                                                Text="Current version"
                                                FontSize="12"
                                                Foreground="{StaticResource TextMutedBrush}"/>
-                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                    <WrapPanel Orientation="Horizontal" Margin="0,4,0,0">
                                         <TextBlock Style="{StaticResource BaseTextBlock}"
                                                    Text="{Binding InstalledVersionValue}"
                                                    FontSize="16"
@@ -471,6 +471,14 @@
                                                    Foreground="{StaticResource StatusActiveBrush}"
                                                    Visibility="{Binding VersionUpToDateVisibility}"
                                                    Margin="10,1,0,0"/>
+                                        <TextBlock Style="{StaticResource BaseTextBlock}"
+                                                   Text="{Binding FeedbackMessage}"
+                                                   FontSize="14"
+                                                   FontWeight="SemiBold"
+                                                   TextWrapping="Wrap"
+                                                   Foreground="{Binding FeedbackBrush}"
+                                                   Visibility="{Binding InlineFeedbackVisibility}"
+                                                   Margin="10,1,0,0"/>
                                         <StackPanel Orientation="Horizontal" Visibility="{Binding OfflineGraceExpiredVisibility}" Margin="10,1,0,0">
                                             <TextBlock Style="{StaticResource IconTextBlock}"
                                                        Text="&#xE7BA;"
@@ -486,7 +494,7 @@
                                                        Margin="6,0,0,0"
                                                        VerticalAlignment="Center"/>
                                         </StackPanel>
-                                    </StackPanel>
+                                    </WrapPanel>
 
                                     <Grid Margin="0,18,0,0">
                                         <Grid.ColumnDefinitions>
@@ -545,7 +553,7 @@
                                    TextWrapping="Wrap"
                                    Foreground="{Binding FeedbackBrush}"
                                    Margin="0,18,0,0"
-                                   Visibility="{Binding FeedbackVisibility}"/>
+                                   Visibility="{Binding ErrorFeedbackVisibility}"/>
 
                         <TextBlock Style="{StaticResource BaseTextBlock}"
                                    Text="{Binding DeactivationErrorDetail}"

@@ -481,6 +481,8 @@ namespace MCAppsTools
                 if (SetProperty(ref _feedbackMessage, value))
                 {
                     OnPropertyChanged(nameof(FeedbackVisibility));
+                    OnPropertyChanged(nameof(InlineFeedbackVisibility));
+                    OnPropertyChanged(nameof(ErrorFeedbackVisibility));
                 }
             }
         }
@@ -488,7 +490,14 @@ namespace MCAppsTools
         public Brush FeedbackBrush
         {
             get => _feedbackBrush;
-            set => SetProperty(ref _feedbackBrush, value);
+            set
+            {
+                if (SetProperty(ref _feedbackBrush, value))
+                {
+                    OnPropertyChanged(nameof(InlineFeedbackVisibility));
+                    OnPropertyChanged(nameof(ErrorFeedbackVisibility));
+                }
+            }
         }
 
         public string EditionBadge => Edition switch
@@ -642,6 +651,19 @@ namespace MCAppsTools
                 ? Visibility.Visible
                 : Visibility.Collapsed;
         public Visibility FeedbackVisibility => string.IsNullOrWhiteSpace(FeedbackMessage) ? Visibility.Collapsed : Visibility.Visible;
+        private bool IsWarningOrErrorFeedback =>
+            ReferenceEquals(FeedbackBrush, Brushes.StatusError) ||
+            ReferenceEquals(FeedbackBrush, Brushes.StatusWarning);
+        public Visibility InlineFeedbackVisibility =>
+            !string.IsNullOrWhiteSpace(FeedbackMessage) && !IsWarningOrErrorFeedback
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        public Visibility ErrorFeedbackVisibility =>
+            !string.IsNullOrWhiteSpace(FeedbackMessage) &&
+            IsWarningOrErrorFeedback &&
+            !(IsOfflineGraceExpired && string.Equals(FeedbackMessage, "Offline tolerance period expired. Connect to internet to refresh.", StringComparison.Ordinal))
+                ? Visibility.Visible
+                : Visibility.Collapsed;
         public Visibility DeactivationDateVisibility => LifecycleState == PluginLifecycleState.Deactivating && !string.IsNullOrWhiteSpace(DeactivationDate) ? Visibility.Visible : Visibility.Collapsed;
         public Visibility PreviousVersionsSectionVisibility => LifecycleState is PluginLifecycleState.Deactivating or PluginLifecycleState.Suspended ? Visibility.Collapsed : (FilteredPreviousVersions.Count > 0 ? Visibility.Visible : Visibility.Collapsed);
         public Visibility PreviousVersionsVisibility => IsShowingPreviousVersions ? Visibility.Visible : Visibility.Collapsed;
@@ -872,6 +894,8 @@ namespace MCAppsTools
             OnPropertyChanged(nameof(InstallationTargetText));
             OnPropertyChanged(nameof(DetailsVisibility));
             OnPropertyChanged(nameof(VersionUpToDateVisibility));
+            OnPropertyChanged(nameof(InlineFeedbackVisibility));
+            OnPropertyChanged(nameof(ErrorFeedbackVisibility));
             OnPropertyChanged(nameof(DeactivationDateVisibility));
             OnPropertyChanged(nameof(PreviousVersionsSectionVisibility));
             OnPropertyChanged(nameof(FilteredPreviousVersions));
