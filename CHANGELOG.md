@@ -7,6 +7,9 @@ All notable changes to the **MCNexus** client applications for macOS and Windows
 ## [Unreleased]
 
 ### Fixed
+- **Automatic License Sync & Edition/Status Propagation (macOS & Windows):** Respects the receipt's `sync_after` schedule on startup and window focus (triggering a non-forced SDK sync only when overdue), preserves in-memory SDK verdicts (`Suspended`, `Expired`, `Revoked`, and remote deactivation) instead of overwriting them on local reads, and accurately reflects edition upgrades and downgrades (`Full` ↔ `Demo`, `Demo`/`Trial` → `Full`, `Full` ↔ `Beta`, including `Beta` licenses on macOS and catalog refresh on `Beta` transitions) without overwriting `Beta`/`Trial` when edition metadata is absent.
+- **Windows Pre-Check Conflict Detection & License Refresh Fixes (Windows):** Sends the SDK hardware identifier (`MachineGuid`) in installation validation and batch sync requests so conflicting licenses on the same machine are detected before download; fixes active-key lookup, async UI dispatcher unwrapping, and safe license-list iteration during SDK refreshes.
+- **Concurrency, Network Reconnect & MIDI Hub Shutdown Stability (macOS & Windows):** Eliminates thread-safety races in SDK sync callbacks, `NexControl` MIDI hub telemetry/port calls during shutdown, background heartbeat timers, and Windows network reconnection debounce handling.
 - **Deactivation Limit Feedback & State Preservation (macOS & Windows):** Shows a clear message when a license reaches its deactivation limit and keeps the active license intact if deactivation fails or is rejected. Also prevents duplicate deactivation requests on Windows and updates displayed seat counts immediately after deactivation on macOS.
 
 ---

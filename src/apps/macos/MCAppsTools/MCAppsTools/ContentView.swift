@@ -1530,6 +1530,8 @@ struct ContentView: View {
                             .textSelection(.enabled)
                             .help(displayKey)
 
+                        Spacer(minLength: 6)
+
                         Button {
                             copyLicenseKey(displayKey, for: license.id)
                         } label: {
@@ -1553,6 +1555,7 @@ struct ContentView: View {
                         .help("Copy license key")
                         .pointerCursor()
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(.top, 6)
             }

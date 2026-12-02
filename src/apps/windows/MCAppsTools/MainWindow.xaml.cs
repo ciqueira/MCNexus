@@ -13,6 +13,7 @@ namespace MCAppsTools
         private readonly MainWindowViewModel _viewModel;
         private readonly bool _isElevationRequiredMode;
         private bool _hideOnNextClose;
+        private int _copyLicenseKeyFeedbackVersion;
 
         public MainWindow()
             : this(isElevationRequiredMode: false, elevationStatusMessage: null)
@@ -407,11 +408,17 @@ namespace MCAppsTools
             try
             {
                 await SetClipboardTextAsync(key);
-                if (sender is Button button)
+                var version = ++_copyLicenseKeyFeedbackVersion;
+                CopyLicenseKeyIcon.Text = "\uE73E";
+                CopyLicenseKeyIcon.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x5E, 0xE0, 0xA1));
+                CopyLicenseKeyLabel.Visibility = Visibility.Visible;
+
+                await Task.Delay(2000);
+                if (_copyLicenseKeyFeedbackVersion == version)
                 {
-                    button.Content = "Copied";
-                    await Task.Delay(2000);
-                    button.Content = "Copy";
+                    CopyLicenseKeyIcon.Text = "\uE8C8";
+                    CopyLicenseKeyIcon.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0xB8, 0xFF, 0xFF, 0xFF));
+                    CopyLicenseKeyLabel.Visibility = Visibility.Collapsed;
                 }
             }
             catch (Exception ex) when (ex is COMException or ExternalException or InvalidOperationException)
