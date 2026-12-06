@@ -53,9 +53,11 @@ struct AppBackendEndpointConfig: Sendable {
 nonisolated struct SessionTokenEntry: Codable, Sendable {
     let token: String
     let expiresAt: Date
+    let fingerprintMode: String?
 }
 
 actor SessionTokenStore {
+    private static let requiredFingerprintMode = "hashed-v1"
     private static let storageDirectoryComponents = ["State", "Cache"]
     private static let keyDerivationSalt = "MCAppsTools.SessionTokenStore.v1"
     private static let staleCacheAge: TimeInterval = 24 * 60 * 60
@@ -84,7 +86,11 @@ actor SessionTokenStore {
         cleanupStaleCacheFiles()
 
         let expiresAt = Date().addingTimeInterval(TimeInterval(expiresIn))
-        let entry = SessionTokenEntry(token: token, expiresAt: expiresAt)
+        let entry = SessionTokenEntry(
+            token: token,
+            expiresAt: expiresAt,
+            fingerprintMode: Self.requiredFingerprintMode
+        )
         tokensByKey[licenseKey] = entry
         try? writeToLocalStorage(entry, for: licenseKey)
     }
@@ -101,7 +107,7 @@ actor SessionTokenStore {
         }
 
         let renewalThreshold = Date().addingTimeInterval(renewalSafetyBuffer)
-        if entry.expiresAt <= renewalThreshold {
+        if entry.fingerprintMode != Self.requiredFingerprintMode || entry.expiresAt <= renewalThreshold {
             tokensByKey[licenseKey] = nil
             try? deleteFromLocalStorage(for: licenseKey)
             return nil

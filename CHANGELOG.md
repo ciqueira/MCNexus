@@ -10,7 +10,7 @@ All notable changes to the **MCNexus** client applications for macOS and Windows
 - **Privacy-Preserving Device Identification (macOS & Windows):** Hardened device identification across license validation, synchronization, and downloads so only derived, non-reversible identifiers are transmitted instead of raw device identifiers.
 
 ### Changed
-- **Seamless Upgrade Compatibility (macOS & Windows):** Preserved existing local license data across upgrades and automatically refreshes older Windows sessions so installed plugins continue working without re-activation.
+- **Seamless Upgrade Compatibility (macOS & Windows):** Preserved existing local license data across upgrades and automatically refreshes older sessions across macOS and Windows so installed plugins continue working without re-activation.
 - **Device Identification Safeguards (Windows):** Improved handling when Windows device information is temporarily unavailable so sync and update checks fail safely instead of reporting an inaccurate status.
 
 ---
