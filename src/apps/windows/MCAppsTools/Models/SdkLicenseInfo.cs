@@ -10,5 +10,8 @@ namespace MCAppsTools
         public int ActivationsUsed { get; init; }
         public int MaxActivations { get; init; }
         public string? ActivationUsage { get; init; }
+        public long? OfflineSyncAfter { get; init; }
+        public long? OfflineValidUntil { get; init; }
+        public long? OfflineIssuedAt { get; init; }
     }
 }

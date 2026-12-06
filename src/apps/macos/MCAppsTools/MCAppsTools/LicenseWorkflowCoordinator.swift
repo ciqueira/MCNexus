@@ -206,6 +206,8 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
 
             result[index].activatedLicenseKey = nil
             result[index].availableVersion = nil
+            result[index].isOfflineGraceExpired = false
+            clearOfflineWindow(on: &result[index])
             // The SDK activation this pointed at was just torn down (or was
             // already gone). Keeping the id would leave the record naming
             // something that no longer exists — harmless, since adopting
@@ -219,6 +221,27 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
         }
 
         return result
+    }
+
+    private func applyOfflineWindow(from info: LicenseInfo?, to item: inout PluginLicenseItem) -> Bool {
+        let newSyncAfter = info?.offlineSyncAfter
+        let newValidUntil = info?.offlineValidUntil
+        let newIssuedAt = info?.offlineIssuedAt
+        guard item.offlineSyncAfter != newSyncAfter
+            || item.offlineValidUntil != newValidUntil
+            || item.offlineIssuedAt != newIssuedAt else {
+            return false
+        }
+        item.offlineSyncAfter = newSyncAfter
+        item.offlineValidUntil = newValidUntil
+        item.offlineIssuedAt = newIssuedAt
+        return true
+    }
+
+    private func clearOfflineWindow(on item: inout PluginLicenseItem) {
+        item.offlineSyncAfter = nil
+        item.offlineValidUntil = nil
+        item.offlineIssuedAt = nil
     }
 
     /// Low-cost local snapshot refresh with no direct backend request.
@@ -314,6 +337,9 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
                             changedKeys.append(licenseKey)
                         }
                     }
+                    if applyOfflineWindow(from: info, to: &refreshed[index]) {
+                        changedKeys.append(licenseKey)
+                    }
                 }
                 continue
 
@@ -329,9 +355,14 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
                     refreshed[index].isOfflineGraceExpired = true
                     changedKeys.append(licenseKey)
                 }
+                if let info = try? await provider.getLicenseInfo(key: licenseKey, product: product),
+                   applyOfflineWindow(from: info, to: &refreshed[index]) {
+                    changedKeys.append(licenseKey)
+                }
                 continue
 
             case .suspended:
+                clearOfflineWindow(on: &refreshed[index])
                 if refreshed[index].lifecycleState != .suspended {
                     refreshed[index].lifecycleState = .suspended
                     changedKeys.append(licenseKey)
@@ -351,6 +382,7 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
                 }
 
             case .revoked:
+                clearOfflineWindow(on: &refreshed[index])
                 refreshed[index].activatedLicenseKey = nil
                 refreshed[index].availableVersion = nil
                 refreshed[index].isRevoked = true
@@ -361,6 +393,7 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
                 changedKeys.append(licenseKey)
 
             case .expired:
+                clearOfflineWindow(on: &refreshed[index])
                 // Treat as terminal locally; backend sync will confirm the
                 // domain code (license_expired vs license_unavailable).
                 refreshed[index].activatedLicenseKey = nil
@@ -369,6 +402,7 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
                 changedKeys.append(licenseKey)
 
             case .deactivatedRemotely:
+                clearOfflineWindow(on: &refreshed[index])
                 // The seat was released somewhere else — nexkeyctl, the
                 // backOffice, an offline proof, another admin. NOT a
                 // revocation: the licence is still good and activating again
@@ -419,6 +453,8 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
             if refreshed[index].isRevoked {
                 refreshed[index].activatedLicenseKey = nil
                 refreshed[index].availableVersion = nil
+                refreshed[index].isOfflineGraceExpired = false
+                clearOfflineWindow(on: &refreshed[index])
                 refreshed[index].lifecycleState = .deactivating
                 if refreshed[index].deactivationDate == nil {
                     refreshed[index].deactivationDate = currentTimestamp()
@@ -620,6 +656,9 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
                     }
                 }
                 let sdkInfo = try? await runtimeRouter.provider(for: refreshed[index].runtime)?.getLicenseInfo(key: licenseKey, product: currentProduct)
+                if let sdkInfo {
+                    _ = applyOfflineWindow(from: sdkInfo, to: &refreshed[index])
+                }
                 if let edition = await resolvedEdition(
                     backendEdition: backendSync?.edition,
                     key: licenseKey,
@@ -642,6 +681,9 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
                 }
 
             case .some(.offlineGraceExpired):
+                if let sdkInfo = try? await runtimeRouter.provider(for: refreshed[index].runtime)?.getLicenseInfo(key: licenseKey, product: refreshed[index].resolvedProduct) {
+                    _ = applyOfflineWindow(from: sdkInfo, to: &refreshed[index])
+                }
                 refreshed[index].activatedLicenseKey = licenseKey
                 refreshed[index].isRevoked = false
                 refreshed[index].isOfflineGraceExpired = true
@@ -650,6 +692,7 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
                 }
 
             case .some(.suspended):
+                clearOfflineWindow(on: &refreshed[index])
                 let sdkInfo = try? await runtimeRouter.provider(for: refreshed[index].runtime)?.getLicenseInfo(key: licenseKey, product: product)
                 if let edition = await resolvedEdition(
                     backendEdition: backendSync?.edition,
@@ -671,6 +714,7 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
                 refreshed[index].lifecycleState = .suspended
 
             case .some(.revoked):
+                clearOfflineWindow(on: &refreshed[index])
                 refreshed[index].activatedLicenseKey = nil
                 refreshed[index].availableVersion = nil
                 refreshed[index].isRevoked = true
@@ -681,6 +725,7 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
                 }
 
             case .some(.deactivatedRemotely):
+                clearOfflineWindow(on: &refreshed[index])
                 // The seat is gone but the licence is not: no `isRevoked`, and
                 // a deactivation date so the panel reads as a deactivation
                 // rather than as an unexplained blank. Activating again is a
@@ -696,6 +741,7 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
                 }
 
             case .some:
+                clearOfflineWindow(on: &refreshed[index])
                 refreshed[index].activatedLicenseKey = nil
                 refreshed[index].availableVersion = nil
                 refreshed[index].isRevoked = false

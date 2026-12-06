@@ -686,13 +686,24 @@ namespace MCAppsTools
                 var used = context.LastMaxActivations > 0 ? context.LastActivationsUsed : snapshot.activations_used;
                 var max = context.LastMaxActivations > 0 ? context.LastMaxActivations : snapshot.max_activations;
                 var usage = max > 0 ? $"{used}/{max}" : null;
+                long? syncAfter = snapshot.sync_after > 0 ? snapshot.sync_after : null;
+                long? validUntil = snapshot.offline_valid_until > 0 ? snapshot.offline_valid_until : null;
+                long? rawIssued = snapshot.last_synced_at > 0
+                    ? snapshot.last_synced_at
+                    : (snapshot.activated_at > 0 ? snapshot.activated_at : null);
+                long? issuedAt = (rawIssued.HasValue && validUntil.HasValue && rawIssued.Value < validUntil.Value)
+                    ? rawIssued
+                    : null;
 
                 return new SdkLicenseInfo
                 {
                     Edition = ParseEdition(snapshot.EditionText),
                     ActivationsUsed = used,
                     MaxActivations = max,
-                    ActivationUsage = usage
+                    ActivationUsage = usage,
+                    OfflineSyncAfter = syncAfter,
+                    OfflineValidUntil = validUntil,
+                    OfflineIssuedAt = issuedAt
                 };
             });
         }

@@ -7,6 +7,9 @@ struct LicenseInfo: Sendable {
     var activationsUsed: Int32 = 0
     var maxActivations: Int32 = 0
     var activationUsage: String? = nil
+    var offlineSyncAfter: Int64? = nil
+    var offlineValidUntil: Int64? = nil
+    var offlineIssuedAt: Int64? = nil
 }
 
 extension Notification.Name {

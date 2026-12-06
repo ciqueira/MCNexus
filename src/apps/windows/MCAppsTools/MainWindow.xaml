@@ -56,20 +56,42 @@
                                    TextWrapping="NoWrap"
                                    Margin="0,8,0,0"/>
 
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                            <TextBlock Style="{StaticResource BaseTextBlock}"
+                        <Grid Margin="0,8,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0"
+                                       Style="{StaticResource BaseTextBlock}"
                                        Text="{Binding InstalledVersionText}"
                                        FontSize="12"
                                        FontWeight="Medium"
+                                       TextWrapping="NoWrap"
+                                       TextTrimming="CharacterEllipsis"
                                        Foreground="{StaticResource TextStrongBrush}"/>
-                            <TextBlock Style="{StaticResource BaseTextBlock}"
+                            <TextBlock Grid.Column="1"
+                                       Style="{StaticResource BaseTextBlock}"
                                        Text="{Binding AvailableVersionText}"
                                        FontSize="12"
                                        FontWeight="SemiBold"
+                                       TextWrapping="NoWrap"
+                                       TextTrimming="CharacterEllipsis"
                                        Foreground="{StaticResource StatusWarningBrush}"
                                        Margin="8,0,0,0"
                                        Visibility="{Binding AvailableVersionVisibility}"/>
-                        </StackPanel>
+                            <TextBlock Grid.Column="2"
+                                       Style="{StaticResource BaseTextBlock}"
+                                       Text="{Binding CardOfflineBadgeText}"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       TextWrapping="NoWrap"
+                                       TextTrimming="CharacterEllipsis"
+                                       HorizontalAlignment="Right"
+                                       Foreground="{Binding CardOfflineBadgeBrush}"
+                                       Margin="8,0,0,0"
+                                       Visibility="{Binding CardOfflineBadgeVisibility}"/>
+                        </Grid>
                     </StackPanel>
                 </Border>
             </Button>
@@ -395,19 +417,46 @@
                                         </Button>
                                     </Grid>
 
-                                    <StackPanel Visibility="{Binding ActivationsVisibility}">
-                                        <TextBlock Style="{StaticResource BaseTextBlock}"
-                                                   Text="Activations"
-                                                   FontSize="12"
-                                                   Foreground="{StaticResource TextMutedBrush}"
-                                                   Margin="0,14,0,0"/>
-                                        <TextBlock Style="{StaticResource BaseTextBlock}"
-                                                   Text="{Binding ActivationUsage}"
-                                                   FontSize="13"
-                                                   FontWeight="Medium"
-                                                   Foreground="{StaticResource TextStrongBrush}"
-                                                   Margin="0,1,0,0"/>
-                                    </StackPanel>
+                                    <Grid Margin="0,14,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Visibility="{Binding ActivationsVisibility}">
+                                            <TextBlock Style="{StaticResource BaseTextBlock}"
+                                                       Text="Activations"
+                                                       FontSize="12"
+                                                       TextWrapping="NoWrap"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Foreground="{StaticResource TextMutedBrush}"/>
+                                            <TextBlock Style="{StaticResource BaseTextBlock}"
+                                                       Text="{Binding ActivationUsage}"
+                                                       FontSize="13"
+                                                       FontWeight="Medium"
+                                                       TextWrapping="NoWrap"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Foreground="{StaticResource TextStrongBrush}"
+                                                       Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1"
+                                                    Margin="12,0,0,0"
+                                                    Visibility="{Binding OfflineWindowColumnVisibility}">
+                                            <TextBlock Style="{StaticResource BaseTextBlock}"
+                                                       Text="Offline window"
+                                                       FontSize="12"
+                                                       TextWrapping="NoWrap"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Foreground="{StaticResource TextMutedBrush}"/>
+                                            <TextBlock Style="{StaticResource BaseTextBlock}"
+                                                       Text="{Binding OfflineWindowValueText}"
+                                                       FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       TextWrapping="NoWrap"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Foreground="{Binding OfflineWindowValueBrush}"
+                                                       Margin="0,1,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
                                 </StackPanel>
                             </Border>
 
@@ -479,21 +528,13 @@
                                                    Foreground="{Binding FeedbackBrush}"
                                                    Visibility="{Binding InlineFeedbackVisibility}"
                                                    Margin="10,1,0,0"/>
-                                        <StackPanel Orientation="Horizontal" Visibility="{Binding OfflineGraceExpiredVisibility}" Margin="10,1,0,0">
-                                            <TextBlock Style="{StaticResource IconTextBlock}"
-                                                       Text="&#xE7BA;"
-                                                       FontSize="14"
-                                                       Foreground="{StaticResource StatusWarningBrush}"
-                                                       VerticalAlignment="Center"/>
-                                            <TextBlock Style="{StaticResource BaseTextBlock}"
-                                                       Text="Offline tolerance period expired. Connect to internet to refresh."
-                                                       FontSize="14"
-                                                       FontWeight="SemiBold"
-                                                       TextWrapping="Wrap"
-                                                       Foreground="{StaticResource StatusWarningBrush}"
-                                                       Margin="6,0,0,0"
-                                                       VerticalAlignment="Center"/>
-                                        </StackPanel>
+                                        <TextBlock Style="{StaticResource BaseTextBlock}"
+                                                   Text="{Binding OfflineWindowInlineText}"
+                                                   FontSize="14"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{Binding OfflineWindowInlineBrush}"
+                                                   Visibility="{Binding OfflineWindowInlineVisibility}"
+                                                   Margin="10,1,0,0"/>
                                     </WrapPanel>
 
                                     <Grid Margin="0,12,0,0">

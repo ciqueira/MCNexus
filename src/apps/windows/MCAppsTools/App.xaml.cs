@@ -68,10 +68,13 @@ namespace MCAppsTools
             AppDomain.CurrentDomain.UnhandledException += CurrentDomain_UnhandledException;
             SessionEnding += (_, _) => QuitApplication();
 
-            var appUserModelResult = SetCurrentProcessExplicitAppUserModelID(AppUserModelId);
-            if (appUserModelResult != 0)
+            if (!AppPackageIdentity.IsStoreInstalled())
             {
-                System.Diagnostics.Debug.WriteLine($"[AppUserModelID] Could not set {AppUserModelId}. HRESULT: 0x{appUserModelResult:X8}");
+                var appUserModelResult = SetCurrentProcessExplicitAppUserModelID(AppUserModelId);
+                if (appUserModelResult != 0)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[AppUserModelID] Could not set {AppUserModelId}. HRESULT: 0x{appUserModelResult:X8}");
+                }
             }
 
             // Extracted once, up front: this same line re-finds the link

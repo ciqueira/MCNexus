@@ -38,6 +38,9 @@ namespace MCAppsTools
         private string? _activationId;
         private string? _variant;
         private bool _isOfflineGraceExpired;
+        private long? _offlineSyncAfter;
+        private long? _offlineValidUntil;
+        private long? _offlineIssuedAt;
 
         public ObservableCollection<ReleaseVersionInfo> PreviousVersions { get; } = new();
         public ObservableCollection<InstallationStepViewModel> InstallationSteps { get; } = new();
@@ -353,6 +356,82 @@ namespace MCAppsTools
 
         public Visibility OfflineGraceExpiredVisibility => IsOfflineGraceExpired ? Visibility.Visible : Visibility.Collapsed;
 
+        public long? OfflineSyncAfter
+        {
+            get => _offlineSyncAfter;
+            private set => _offlineSyncAfter = value;
+        }
+
+        public long? OfflineValidUntil
+        {
+            get => _offlineValidUntil;
+            private set => _offlineValidUntil = value;
+        }
+
+        public long? OfflineIssuedAt
+        {
+            get => _offlineIssuedAt;
+            private set => _offlineIssuedAt = value;
+        }
+
+        public OfflineWindowStatus OfflineWindowStatus
+        {
+            get
+            {
+                if (LifecycleState is not (PluginLifecycleState.Active or PluginLifecycleState.UpdateAvailable))
+                {
+                    return OfflineWindowStatus.Normal;
+                }
+
+                if (IsOfflineGraceExpired)
+                {
+                    return OfflineWindowStatus.Expired;
+                }
+
+                return OfflineWindowStatusEvaluator.Evaluate(
+                    DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                    _offlineSyncAfter,
+                    _offlineValidUntil,
+                    _offlineIssuedAt);
+            }
+        }
+
+        public bool ApplyOfflineWindow(long? syncAfter, long? validUntil, long? issuedAt)
+        {
+            if (_offlineSyncAfter == syncAfter &&
+                _offlineValidUntil == validUntil &&
+                _offlineIssuedAt == issuedAt)
+            {
+                return false;
+            }
+
+            _offlineSyncAfter = syncAfter;
+            _offlineValidUntil = validUntil;
+            _offlineIssuedAt = issuedAt;
+            RefreshOfflineWindowPresentation();
+            return true;
+        }
+
+        public void ClearOfflineWindow()
+        {
+            _ = ApplyOfflineWindow(null, null, null);
+        }
+
+        public void RefreshOfflineWindowPresentation()
+        {
+            OnPropertyChanged(nameof(OfflineWindowStatus));
+            OnPropertyChanged(nameof(CardOfflineBadgeText));
+            OnPropertyChanged(nameof(CardOfflineBadgeBrush));
+            OnPropertyChanged(nameof(CardOfflineBadgeVisibility));
+            OnPropertyChanged(nameof(AvailableVersionVisibility));
+            OnPropertyChanged(nameof(OfflineWindowValueText));
+            OnPropertyChanged(nameof(OfflineWindowValueBrush));
+            OnPropertyChanged(nameof(OfflineWindowColumnVisibility));
+            OnPropertyChanged(nameof(OfflineWindowInlineText));
+            OnPropertyChanged(nameof(OfflineWindowInlineBrush));
+            OnPropertyChanged(nameof(OfflineWindowInlineVisibility));
+        }
+
         public bool IsCredentialMissing
         {
             get => _isCredentialMissing;
@@ -538,7 +617,6 @@ namespace MCAppsTools
         {
             get
             {
-                if (IsOfflineGraceExpired) return Brushes.StatusWarning;
                 return LifecycleState switch
                 {
                     PluginLifecycleState.Suspended => Brushes.StatusWarning,
@@ -552,7 +630,47 @@ namespace MCAppsTools
         public string InstalledVersionText => $"Version {InstalledVersion ?? "--"}";
         public string InstalledVersionValue => InstalledVersion ?? "--";
         public string AvailableVersionText => $"New: {AvailableVersion}";
-        public Visibility AvailableVersionVisibility => string.IsNullOrWhiteSpace(AvailableVersion) ? Visibility.Collapsed : Visibility.Visible;
+        public Visibility AvailableVersionVisibility =>
+            string.IsNullOrWhiteSpace(AvailableVersion)
+                ? Visibility.Collapsed
+                : Visibility.Visible;
+        public string CardOfflineBadgeText => OfflineWindowStatus.Kind switch
+        {
+            OfflineWindowStatusKind.ExpiringSoon => OfflineWindowStatusEvaluator.CardBadgeText(OfflineWindowStatus.RemainingSeconds),
+            OfflineWindowStatusKind.Expired => "Offline expired",
+            _ => string.Empty
+        };
+        public Brush CardOfflineBadgeBrush => OfflineWindowStatus.Kind == OfflineWindowStatusKind.Expired
+            ? Brushes.StatusError
+            : Brushes.StatusWarning;
+        public Visibility CardOfflineBadgeVisibility => OfflineWindowStatus.Kind == OfflineWindowStatusKind.Normal
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+        public string OfflineWindowValueText => OfflineWindowStatus.Kind switch
+        {
+            OfflineWindowStatusKind.ExpiringSoon => OfflineWindowStatusEvaluator.CompactRemainingText(OfflineWindowStatus.RemainingSeconds),
+            OfflineWindowStatusKind.Expired => "Expired",
+            _ => string.Empty
+        };
+        public Brush OfflineWindowValueBrush => OfflineWindowStatus.Kind == OfflineWindowStatusKind.Expired
+            ? Brushes.StatusError
+            : Brushes.StatusWarning;
+        public Visibility OfflineWindowColumnVisibility =>
+            LifecycleState != PluginLifecycleState.Deactivating && OfflineWindowStatus.Kind != OfflineWindowStatusKind.Normal
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        public string OfflineWindowInlineText => OfflineWindowStatus.Kind switch
+        {
+            OfflineWindowStatusKind.ExpiringSoon => "- Sync soon to keep Full access",
+            OfflineWindowStatusKind.Expired => "- Offline grace window ended",
+            _ => string.Empty
+        };
+        public Brush OfflineWindowInlineBrush => OfflineWindowStatus.Kind == OfflineWindowStatusKind.Expired
+            ? Brushes.StatusError
+            : Brushes.StatusWarning;
+        public Visibility OfflineWindowInlineVisibility => OfflineWindowStatus.Kind == OfflineWindowStatusKind.Normal
+            ? Visibility.Collapsed
+            : Visibility.Visible;
         public string LicenseDisplayText => IsCredentialMissing ? "Key missing" : DisplayKey;
 
         public string StatusTitle
@@ -646,17 +764,13 @@ namespace MCAppsTools
         public Visibility VersionUpToDateVisibility =>
             string.IsNullOrWhiteSpace(AvailableVersion) &&
             !string.IsNullOrWhiteSpace(InstalledVersion) &&
-            LifecycleState == PluginLifecycleState.Active &&
-            !IsOfflineGraceExpired
+            LifecycleState == PluginLifecycleState.Active
                 ? Visibility.Visible
                 : Visibility.Collapsed;
         public Visibility FeedbackVisibility => string.IsNullOrWhiteSpace(FeedbackMessage) ? Visibility.Collapsed : Visibility.Visible;
         private bool IsErrorFeedback => ReferenceEquals(FeedbackBrush, Brushes.StatusError);
-        private bool IsDuplicateOfflineGraceFeedback =>
-            IsOfflineGraceExpired &&
-            string.Equals(FeedbackMessage, "Offline tolerance period expired. Connect to internet to refresh.", StringComparison.Ordinal);
         public Visibility InlineFeedbackVisibility =>
-            !string.IsNullOrWhiteSpace(FeedbackMessage) && !IsErrorFeedback && !IsDuplicateOfflineGraceFeedback
+            !string.IsNullOrWhiteSpace(FeedbackMessage) && !IsErrorFeedback
                 ? Visibility.Visible
                 : Visibility.Collapsed;
         public Visibility ErrorFeedbackVisibility =>
@@ -913,6 +1027,7 @@ namespace MCAppsTools
             OnPropertyChanged(nameof(IsPluginMissing));
             OnPropertyChanged(nameof(SecondaryBrush));
             OnPropertyChanged(nameof(SecondaryText));
+            RefreshOfflineWindowPresentation();
             RebuildActionItems();
         }
     }

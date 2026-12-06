@@ -15,5 +15,7 @@
   <ItemGroup>
     <Compile Include="..\MCAppsTools\Infrastructure\MachineFingerprintHasher.cs" Link="MachineFingerprintHasher.cs" />
     <Compile Include="..\MCAppsTools\Backend\AppBackendModels.cs" Link="AppBackendModels.cs" />
+    <Compile Include="..\MCAppsTools\Licensing\OfflineWindowStatusEvaluator.cs" Link="OfflineWindowStatusEvaluator.cs" />
+    <Compile Include="..\MCAppsTools\Services\OfflineNotificationLedger.cs" Link="OfflineNotificationLedger.cs" />
   </ItemGroup>
 </Project>

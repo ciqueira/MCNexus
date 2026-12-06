@@ -448,11 +448,22 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
         let usage: String? = max > 0 ? "\(used)/\(max)" : nil
 
         let editionLabel = cString(from: snapshot.edition)
+        let syncAfter: Int64? = snapshot.sync_after > 0 ? snapshot.sync_after : nil
+        let validUntil: Int64? = snapshot.offline_valid_until > 0 ? snapshot.offline_valid_until : nil
+        let rawIssued: Int64? = snapshot.last_synced_at > 0
+            ? snapshot.last_synced_at
+            : (snapshot.activated_at > 0 ? snapshot.activated_at : nil)
+        let issuedAt: Int64? = (rawIssued != nil && validUntil != nil && rawIssued! < validUntil!)
+            ? rawIssued
+            : nil
         return LicenseInfo(
             edition: LicenseEditionType(fromMetadata: editionLabel),
             activationsUsed: used,
             maxActivations: max,
-            activationUsage: usage
+            activationUsage: usage,
+            offlineSyncAfter: syncAfter,
+            offlineValidUntil: validUntil,
+            offlineIssuedAt: issuedAt
         )
     }
 
