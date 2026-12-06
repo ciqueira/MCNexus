@@ -9,10 +9,10 @@ namespace MCAppsTools
     /// Cryptlex identity; a completely different value on Windows, see
     /// PLANO_CONSOLIDADO.md §"BLOQUEANTE NOVO", Fase 5).
     ///
-    /// Used only for: (1) the <c>hardwareId</c> field of
-    /// <c>POST /v1/licenses/migrate-binding</c>, so the backend can
-    /// pre-compute the binding the SDK's own activation will independently
-    /// produce; and (2) <c>NexKeyRuntimeProvider.MachineFingerprint()</c>.
+    /// Used locally as input to <see cref="MachineFingerprintService.ComputeMachineBinding"/>
+    /// (precomputing per-tenant <c>machineBinding</c> under
+    /// <c>X-NexKey-Fingerprint-Mode: hashed-v1</c>), so raw <c>MachineGuid</c>
+    /// never leaves the machine.
     ///
     /// Must match <c>hardware_id_windows.cpp</c> byte for byte:
     /// <c>HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Cryptography</c>, value

@@ -52,7 +52,10 @@ namespace MCAppsTools
     {
         public string Key { get; set; } = string.Empty;
         public string MachineFingerprint { get; set; } = string.Empty;
-        public string? HardwareId { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? MachineBinding { get; set; }
+
         public bool ActivateOnMachine { get; set; } = true;
     }
 
@@ -93,6 +96,9 @@ namespace MCAppsTools
     public sealed class SyncLicenseRequestDto
     {
         public string MachineFingerprint { get; set; } = string.Empty;
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? MachineBinding { get; set; }
     }
 
     public sealed class SyncLicenseResponseDto
@@ -112,7 +118,6 @@ namespace MCAppsTools
     public sealed class SyncBatchRequestDto
     {
         public string MachineFingerprint { get; set; } = string.Empty;
-        public string? HardwareId { get; set; }
         public List<SyncBatchItemDto> Items { get; set; } = new();
         public bool? OmitReleases { get; set; }
     }
@@ -121,6 +126,9 @@ namespace MCAppsTools
     {
         public string Key { get; set; } = string.Empty;
         public string? SessionToken { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? MachineBinding { get; set; }
     }
 
     public sealed class SyncBatchResponseDto
@@ -150,12 +158,10 @@ namespace MCAppsTools
 
     public sealed class MigrateBindingRequestDto
     {
-        // Only meaningful on Windows: the app reads the WMI SMBIOS UUID
-        // while the SDK reads MachineGuid, and the server cannot derive one
-        // from the other (unlike macOS, where both read IOPlatformUUID and
-        // the field may be omitted). Backend route already accepts this —
-        // routes/licenses.ts:194-201 — MCNexus just never sent it.
-        public string HardwareId { get; set; } = string.Empty;
+        // Under X-NexKey-Fingerprint-Mode: hashed-v1, Windows precomputes
+        // the per-tenant binding from MachineGuid locally and never sends
+        // raw hardware identifiers over the network.
+        public string MachineBinding { get; set; } = string.Empty;
     }
 
     public sealed class MigrateBindingResponseDto
@@ -168,6 +174,9 @@ namespace MCAppsTools
     {
         public string Platform { get; set; } = "windows";
         public string MachineFingerprint { get; set; } = string.Empty;
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? MachineBinding { get; set; }
     }
 
     public sealed class ResolveDownloadResponseDto

@@ -29,7 +29,7 @@ namespace MCAppsTools
         public NexKeyRuntimeProvider(INexKeyProductDataResolver? productDataResolver = null)
         {
             _productDataResolver = productDataResolver
-                ?? new NexKeyProductDataResolver(new NexKeyRuntimeConfigurationStore(MachineGuidReader.Generate()));
+                ?? new NexKeyProductDataResolver(new NexKeyRuntimeConfigurationStore(MachineFingerprintService.Generate()));
         }
 
         private sealed class NexKeyHandleContext
@@ -615,7 +615,7 @@ namespace MCAppsTools
 
         public string MachineFingerprint()
         {
-            return MachineGuidReader.Generate();
+            return MachineFingerprintService.HashedFingerprint();
         }
 
         // MARK: - Status mapping

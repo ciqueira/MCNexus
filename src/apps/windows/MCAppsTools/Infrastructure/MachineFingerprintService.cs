@@ -5,6 +5,11 @@ namespace MCAppsTools
 {
     public static class MachineFingerprintService
     {
+        /// <summary>
+        /// Returns the raw WMI SMBIOS UUID (uppercase) for strictly local DPAPI
+        /// entropy derivation and as input to <see cref="HashedFingerprint"/>.
+        /// Must never be sent over the network or written to logs.
+        /// </summary>
         public static string Generate()
         {
             try
@@ -26,6 +31,23 @@ namespace MCAppsTools
             }
 
             return string.Empty;
+        }
+
+        /// <summary>
+        /// Returns <c>SHA-256(rawSmbiosUuid)</c> as lowercase 64-char hex for
+        /// <c>X-NexKey-Fingerprint-Mode: hashed-v1</c>.
+        /// </summary>
+        public static string HashedFingerprint()
+        {
+            return MachineFingerprintHasher.HashMachineFingerprint(Generate());
+        }
+
+        /// <summary>
+        /// Computes the per-tenant <c>machineBinding</c> from <see cref="MachineGuidReader.Generate"/>.
+        /// </summary>
+        public static string? ComputeMachineBinding(string? tenantId)
+        {
+            return MachineFingerprintHasher.ComputeMachineBinding(tenantId, MachineGuidReader.Generate());
         }
     }
 }

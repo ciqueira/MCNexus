@@ -9,6 +9,7 @@ namespace MCAppsTools
 {
     public sealed class SessionTokenStore
     {
+        private const string RequiredFingerprintMode = "hashed-v1";
         private static readonly TimeSpan StaleCacheAge = TimeSpan.FromHours(24);
         private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -51,7 +52,8 @@ namespace MCAppsTools
             var entry = new SessionTokenEntry
             {
                 Token = token,
-                ExpiresAt = DateTimeOffset.UtcNow.AddSeconds(expiresIn)
+                ExpiresAt = DateTimeOffset.UtcNow.AddSeconds(expiresIn),
+                FingerprintMode = RequiredFingerprintMode
             };
             _tokensByKey[licenseKey] = entry;
             WriteToLocalStorage(entry, licenseKey);
@@ -70,7 +72,8 @@ namespace MCAppsTools
                 }
             }
 
-            if (entry.ExpiresAt <= DateTimeOffset.UtcNow.Add(_renewalSafetyBuffer))
+            if (!string.Equals(entry.FingerprintMode, RequiredFingerprintMode, StringComparison.Ordinal) ||
+                entry.ExpiresAt <= DateTimeOffset.UtcNow.Add(_renewalSafetyBuffer))
             {
                 _tokensByKey.Remove(licenseKey);
                 DeleteFromLocalStorage(licenseKey);
@@ -190,6 +193,7 @@ namespace MCAppsTools
         {
             public string Token { get; set; } = string.Empty;
             public DateTimeOffset ExpiresAt { get; set; }
+            public string? FingerprintMode { get; set; }
         }
     }
 }

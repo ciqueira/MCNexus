@@ -291,6 +291,6 @@ final class LexActivatorProvider: LicenseProvider, @unchecked Sendable {
     // MARK: - Machine Fingerprint
 
     func machineFingerprint() -> String {
-        MachineFingerprint.generate()
+        MachineFingerprint.hashedFingerprint()
     }
 }

@@ -13,7 +13,7 @@ struct LicenseStore {
     init(
         defaults: UserDefaults = .standard,
         fileManager: FileManager = .default,
-        machineFingerprintProvider: @escaping () -> String = { MachineFingerprint.generate() }
+        machineFingerprintProvider: @escaping () -> String = { MachineFingerprint.rawHardwareIdentifier() }
     ) {
         self.defaults = defaults
         self.fileManager = fileManager

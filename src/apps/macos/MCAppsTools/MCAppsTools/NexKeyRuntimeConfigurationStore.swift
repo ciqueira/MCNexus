@@ -32,7 +32,7 @@ struct NexKeyRuntimeConfigurationStore: Sendable {
 
     init(
         fileManager: FileManager = .default,
-        machineFingerprintProvider: @escaping @Sendable () -> String = { MachineFingerprint.generate() }
+        machineFingerprintProvider: @escaping @Sendable () -> String = { MachineFingerprint.rawHardwareIdentifier() }
     ) {
         self.fileManager = fileManager
         self.machineFingerprintProvider = machineFingerprintProvider

@@ -73,7 +73,7 @@ actor SessionTokenStore {
     init(
         renewalSafetyBuffer: TimeInterval = 60,
         fileManager: FileManager = .default,
-        machineFingerprintProvider: @escaping @Sendable () -> String = { MachineFingerprint.generate() }
+        machineFingerprintProvider: @escaping @Sendable () -> String = { MachineFingerprint.rawHardwareIdentifier() }
     ) {
         self.renewalSafetyBuffer = renewalSafetyBuffer
         self.fileManager = fileManager
@@ -269,13 +269,13 @@ actor AppBackendService {
 
     /// Fase 5 / D42 — renames this machine's activation from the legacy
     /// identity to the one the SDK computes, in place. Authenticated by the
-    /// session JWT (never a fingerprint in the body): the token was issued
-    /// by validate-installation against a specific machine, so identity
-    /// comes from the session, not from whatever the caller claims.
-    func migrateBinding(sessionToken: String) async throws -> MigrateBindingResponseDTO {
+    /// session JWT and paired with the locally precomputed `machineBinding`
+    /// under `X-NexKey-Fingerprint-Mode: hashed-v1` so raw hardware IDs
+    /// never leave the machine.
+    func migrateBinding(sessionToken: String, machineBinding: String) async throws -> MigrateBindingResponseDTO {
         try await post(
             path: "/v1/licenses/migrate-binding",
-            body: MigrateBindingRequestDTO(hardwareId: nil),
+            body: MigrateBindingRequestDTO(machineBinding: machineBinding),
             sessionToken: sessionToken,
             config: .validate
         )
@@ -476,12 +476,13 @@ actor AppBackendService {
         // choke point, which is why this is a one-line change rather than
         // one per route (§3.9 / P34).
         request.setValue("nexkeyruntime-sdk", forHTTPHeaderField: "X-NexKey-Capabilities")
-        // Lets the server decide whether it can derive this machine's SDK
-        // identity from the fingerprint we already send. On macOS it can —
-        // both sides read IOPlatformUUID — so a seat lookup that finds
-        // nothing really does mean the seat is gone. A client that stays
-        // silent (the Windows app today) gets "unknown" instead, and the
-        // server declines to guess. Same choke point as the header above.
+        // Declares hashed-v1 mode so raw hardware identifiers never leave
+        // the device: `machineFingerprint` carries SHA-256(rawId) and any
+        // known tenant gets a locally precomputed `machineBinding`.
+        request.setValue("hashed-v1", forHTTPHeaderField: "X-NexKey-Fingerprint-Mode")
+        // Lets the server know the client platform; combined with hashed-v1
+        // and the precomputed `machineBinding`, seat state resolves accurately
+        // without the server ever seeing raw IOPlatformUUID.
         request.setValue("macos", forHTTPHeaderField: "X-NexKey-Platform")
 
         if let sessionToken, !sessionToken.isEmpty {

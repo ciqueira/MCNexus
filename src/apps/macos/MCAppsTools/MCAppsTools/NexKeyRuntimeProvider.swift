@@ -663,13 +663,10 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
     // MARK: - Machine Fingerprint
 
     func machineFingerprint() -> String {
-        // Never reimplemented: this must read the identical `IOPlatformUUID`
-        // the legacy path (`MachineFingerprint.swift`) and the SDK's own
-        // `hardware_id_apple.cpp` both read — it is what lets the backend
-        // derive the SDK's machine binding from the legacy fingerprint
-        // server-side (D42), with no coordination from this app beyond
-        // calling `migrate-binding` at the right step.
-        MachineFingerprint.generate()
+        // Never sends the raw `IOPlatformUUID` off-device: returns the
+        // hashed-v1 SHA-256 fingerprint, while local SDK receipts still
+        // compute their per-tenant machine binding inside libnexkeyruntime.
+        MachineFingerprint.hashedFingerprint()
     }
 
     // MARK: - Status mapping

@@ -73,6 +73,7 @@ namespace MCAppsTools
         public MainWindowViewModel(string machineFingerprint, AppBackendService backendService)
         {
             MachineFingerprint = machineFingerprint;
+            HashedMachineFingerprint = MachineFingerprintHasher.HashMachineFingerprint(machineFingerprint);
             _backendService = backendService;
             _storageService = new LicenseStorageService(machineFingerprint);
             _nexKeyRuntimeConfigurationStore = new NexKeyRuntimeConfigurationStore(machineFingerprint);
@@ -114,7 +115,12 @@ namespace MCAppsTools
         }
 
         public ObservableCollection<PluginLicenseItem> Licenses { get; }
+        /// <summary>
+        /// Raw local WMI SMBIOS UUID retained exclusively for local DPAPI entropy.
+        /// Never serialized to HTTP payloads or logs.
+        /// </summary>
         public string MachineFingerprint { get; }
+        private string HashedMachineFingerprint { get; }
 
         public PluginLicenseItem? SelectedLicense
         {
@@ -1239,19 +1245,18 @@ namespace MCAppsTools
             }
         }
 
-        private static string? ResolveSdkHardwareId()
+        private static string? ComputeMachineBinding(string? tenantId)
         {
-            var guid = MachineGuidReader.Generate();
-            return string.IsNullOrWhiteSpace(guid) ? null : guid;
+            return MachineFingerprintService.ComputeMachineBinding(tenantId);
         }
 
-        private async Task<BackendActivationValidation> ValidateInstallationWithBackendAsync(string normalizedKey, bool activateOnMachine, IEnumerable<ReleaseVersionInfo>? cachedReleases = null)
+        private async Task<BackendActivationValidation> ValidateInstallationWithBackendAsync(string normalizedKey, bool activateOnMachine, string? tenantId = null, IEnumerable<ReleaseVersionInfo>? cachedReleases = null)
         {
             var response = await _backendService.ValidateInstallationAsync(new ValidateInstallationRequestDto
             {
                 Key = normalizedKey,
-                MachineFingerprint = MachineFingerprint,
-                HardwareId = ResolveSdkHardwareId(),
+                MachineFingerprint = HashedMachineFingerprint,
+                MachineBinding = ComputeMachineBinding(tenantId),
                 ActivateOnMachine = activateOnMachine
             });
 
@@ -1361,13 +1366,13 @@ namespace MCAppsTools
                     return;
                 }
 
-                var hardwareId = MachineGuidReader.Generate();
-                if (string.IsNullOrWhiteSpace(hardwareId))
+                var machineBinding = ComputeMachineBinding(license.TenantId);
+                if (string.IsNullOrWhiteSpace(machineBinding))
                 {
                     return;
                 }
 
-                await _backendService.MigrateBindingAsync(hardwareId, sessionToken);
+                await _backendService.MigrateBindingAsync(machineBinding, sessionToken);
             }
             catch
             {
@@ -1687,7 +1692,12 @@ namespace MCAppsTools
                 {
                     if (step.Kind == InstallationStepKind.Validation)
                     {
-                        var validation = await ValidateInstallationWithBackendAsync(license.DisplayKey, activateOnMachine, license.PreviousVersions);
+                        if (!HasMachineFingerprint || string.IsNullOrWhiteSpace(HashedMachineFingerprint))
+                        {
+                            throw new InvalidOperationException("Machine fingerprint unavailable. Activation requires a real Windows hardware UUID.");
+                        }
+
+                        var validation = await ValidateInstallationWithBackendAsync(license.DisplayKey, activateOnMachine, license.TenantId, license.PreviousVersions);
 
                         await RunOnDispatcherAsync(() =>
                         {
@@ -1765,7 +1775,8 @@ namespace MCAppsTools
                             new ResolveDownloadRequestDto
                             {
                                 Platform = "windows",
-                                MachineFingerprint = MachineFingerprint
+                                MachineFingerprint = HashedMachineFingerprint,
+                                MachineBinding = ComputeMachineBinding(license.TenantId)
                             },
                             token);
 
@@ -1863,7 +1874,7 @@ namespace MCAppsTools
                             {
                                 if (license.Runtime == LicenseRuntime.NexkeyRuntimeV1 && provider is NexKeyRuntimeProvider nexKeyProvider)
                                 {
-                                    await nexKeyProvider.ActivateAsync(license.ProductId, license.DisplayKey, license.ProductData, MachineFingerprint, license.Variant, license.PluginName);
+                                    await nexKeyProvider.ActivateAsync(license.ProductId, license.DisplayKey, license.ProductData, HashedMachineFingerprint, license.Variant, license.PluginName);
                                     var localId = await nexKeyProvider.LocalActivationIdentifierAsync(license.ProductId, license.Variant, license.PluginName);
                                     if (!string.IsNullOrEmpty(localId))
                                     {
@@ -1877,7 +1888,7 @@ namespace MCAppsTools
                                 }
                                 else
                                 {
-                                    await provider.ActivateAsync(license.ProductId, license.DisplayKey, license.ProductData, MachineFingerprint);
+                                    await provider.ActivateAsync(license.ProductId, license.DisplayKey, license.ProductData, HashedMachineFingerprint);
                                 }
                             }
                         }
@@ -2431,7 +2442,8 @@ namespace MCAppsTools
                         items.Add(new SyncBatchItemDto
                         {
                             Key = l.DisplayKey,
-                            SessionToken = _backendService.SessionTokens.TokenFor(l.DisplayKey)
+                            SessionToken = _backendService.SessionTokens.TokenFor(l.DisplayKey),
+                            MachineBinding = ComputeMachineBinding(l.TenantId)
                         });
                     }
 
@@ -2469,12 +2481,16 @@ namespace MCAppsTools
                 var results = new List<SyncBatchResultDto>();
                 if (items.Count > 0)
                 {
+                    if (string.IsNullOrWhiteSpace(HashedMachineFingerprint))
+                    {
+                        throw new InvalidOperationException("Machine fingerprint unavailable. Synchronization requires a real Windows hardware UUID.");
+                    }
+
                     for (var i = 0; i < items.Count; i += MaxSyncBatchItems)
                     {
                         var response = await _backendService.SyncBatchAsync(new SyncBatchRequestDto
                         {
-                            MachineFingerprint = MachineFingerprint,
-                            HardwareId = ResolveSdkHardwareId(),
+                            MachineFingerprint = HashedMachineFingerprint,
                             Items = items.Skip(i).Take(MaxSyncBatchItems).ToList(),
                             OmitReleases = true
                         }, ct);
@@ -2674,7 +2690,7 @@ namespace MCAppsTools
                                                     targetLicense.ProductId,
                                                     targetLicense.DisplayKey,
                                                     targetLicense.ProductData,
-                                                    MachineFingerprint,
+                                                    HashedMachineFingerprint,
                                                     targetLicense.Variant,
                                                     targetLicense.PluginName);
                                                 var localId = await nexKeyProvider.LocalActivationIdentifierAsync(

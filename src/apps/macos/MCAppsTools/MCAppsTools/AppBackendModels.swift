@@ -56,7 +56,20 @@ nonisolated struct HealthResponseDTO: Codable, Sendable {
 nonisolated struct ValidateInstallationRequestDTO: Codable, Sendable {
     let key: String
     let machineFingerprint: String
+    let machineBinding: String?
     let activateOnMachine: Bool
+
+    init(
+        key: String,
+        machineFingerprint: String,
+        machineBinding: String? = nil,
+        activateOnMachine: Bool
+    ) {
+        self.key = key
+        self.machineFingerprint = machineFingerprint
+        self.machineBinding = machineBinding
+        self.activateOnMachine = activateOnMachine
+    }
 }
 
 nonisolated struct ValidateInstallationResponseDTO: Codable, Sendable {
@@ -86,6 +99,12 @@ nonisolated struct ValidateInstallationResponseDTO: Codable, Sendable {
 
 nonisolated struct SyncLicenseRequestDTO: Codable, Sendable {
     let machineFingerprint: String
+    let machineBinding: String?
+
+    init(machineFingerprint: String, machineBinding: String? = nil) {
+        self.machineFingerprint = machineFingerprint
+        self.machineBinding = machineBinding
+    }
 }
 
 nonisolated struct SyncLicenseResponseDTO: Codable, Sendable {
@@ -118,6 +137,13 @@ nonisolated struct SyncBatchRequestDTO: Codable, Sendable {
 nonisolated struct SyncBatchItemDTO: Codable, Sendable {
     let key: String
     let sessionToken: String?
+    let machineBinding: String?
+
+    init(key: String, sessionToken: String? = nil, machineBinding: String? = nil) {
+        self.key = key
+        self.sessionToken = sessionToken
+        self.machineBinding = machineBinding
+    }
 }
 
 nonisolated struct SyncBatchResponseDTO: Codable, Sendable {
@@ -157,6 +183,13 @@ nonisolated struct SyncBatchResultDTO: Codable, Sendable {
 nonisolated struct ResolveDownloadRequestDTO: Codable, Sendable {
     let platform: String
     let machineFingerprint: String
+    let machineBinding: String?
+
+    init(platform: String, machineFingerprint: String, machineBinding: String? = nil) {
+        self.platform = platform
+        self.machineFingerprint = machineFingerprint
+        self.machineBinding = machineBinding
+    }
 }
 
 nonisolated struct ResolveDownloadResponseDTO: Codable, Sendable {
@@ -234,11 +267,10 @@ extension AppBackendMessageDTO {
 // MARK: - Migrate Binding (Fase 5, D42 — step 4 of installation, before SDK activate)
 
 nonisolated struct MigrateBindingRequestDTO: Codable, Sendable {
-    /// macOS omits this: the session's own fingerprint is already the SDK's
-    /// hardware id (`IOPlatformUUID`), so the backend derives the new
-    /// binding from it directly. Windows must send it — the two identifiers
-    /// there come from unrelated sources.
-    let hardwareId: String?
+    /// Under `X-NexKey-Fingerprint-Mode: hashed-v1`, the client always
+    /// precomputes the per-tenant binding locally and never sends raw
+    /// hardware identifiers (`hardwareId`).
+    let machineBinding: String
 }
 
 nonisolated struct MigrateBindingResponseDTO: Codable, Sendable {

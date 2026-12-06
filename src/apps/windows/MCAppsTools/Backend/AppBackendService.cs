@@ -119,20 +119,20 @@ namespace MCAppsTools
         /// Fase 5 / D42 — unifies this machine's legacy activation identity
         /// with the one the SDK computes. Call once, at the last
         /// installation step, immediately before the SDK's own activate,
-        /// never earlier: the JWT that authenticates this call comes from
-        /// validate-installation, and the route derives the legacy identity
-        /// from the SESSION, never the request body. Best-effort by
-        /// contract (D42 — "always 200"): the caller must swallow transport
-        /// failures rather than block activation on them.
+        /// never earlier: authenticated by the session JWT and paired with
+        /// the locally precomputed <c>machineBinding</c> under
+        /// <c>X-NexKey-Fingerprint-Mode: hashed-v1</c> so raw hardware IDs
+        /// never leave the machine. Best-effort by contract (D42 — "always 200"):
+        /// the caller must swallow transport failures rather than block activation.
         /// </summary>
         public Task<MigrateBindingResponseDto> MigrateBindingAsync(
-            string hardwareId,
+            string machineBinding,
             string sessionToken,
             CancellationToken cancellationToken = default)
         {
             return PostAsync<MigrateBindingRequestDto, MigrateBindingResponseDto>(
                 "/v1/licenses/migrate-binding",
-                new MigrateBindingRequestDto { HardwareId = hardwareId },
+                new MigrateBindingRequestDto { MachineBinding = machineBinding },
                 sessionToken,
                 AppBackendEndpointConfig.MigrateBinding,
                 cancellationToken);
@@ -308,6 +308,7 @@ namespace MCAppsTools
             // so this must go out on EVERY request, not just licensing ones,
             // the same single point macOS's buildRequest uses.
             request.Headers.TryAddWithoutValidation("X-NexKey-Capabilities", "nexkeyruntime-sdk");
+            request.Headers.TryAddWithoutValidation("X-NexKey-Fingerprint-Mode", "hashed-v1");
             request.Headers.TryAddWithoutValidation(
                 "X-NexKey-Platform",
                 $"windows-{System.Runtime.InteropServices.RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant()}");

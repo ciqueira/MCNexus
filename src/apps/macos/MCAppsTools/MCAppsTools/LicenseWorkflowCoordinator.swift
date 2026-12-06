@@ -820,11 +820,13 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
 
     private func validateInstallationLicense(
         key: String,
-        activateOnMachine: Bool
+        activateOnMachine: Bool,
+        tenantId: String? = nil
     ) async -> Result<InstallationValidationDetails, LicenseOperationError> {
         switch await licenseBackend.validateInstallationLicense(
             key: key,
-            activateOnMachine: activateOnMachine
+            activateOnMachine: activateOnMachine,
+            tenantId: tenantId
         ) {
         case .success(let validation):
             // Cryptlex-only — see AppLicenseBackendProvider.validateInstallationLicense
@@ -871,6 +873,19 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
         var backendSuccessMessage: LicenseOperationMessage?
         var shouldSkipLocalActivation = false
         var installRuntime: LicenseRuntime?
+        let knownTenantId: String? = {
+            if let licenseID, let match = existingLicenses.first(where: { $0.id == licenseID })?.tenantId {
+                return match
+            }
+            if let licenseKey {
+                return existingLicenses.first(where: {
+                    $0.lastKnownLicenseKey?.caseInsensitiveCompare(licenseKey) == .orderedSame
+                        || $0.activatedLicenseKey?.caseInsensitiveCompare(licenseKey) == .orderedSame
+                })?.tenantId
+            }
+            return nil
+        }()
+        var installTenantId: String? = knownTenantId
         var installTransactions: [PluginInstallTransaction] = []
 
         for step in InstallationStep.allCases {
@@ -886,7 +901,8 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
         if let licenseKey {
             switch await validateInstallationLicense(
                 key: licenseKey,
-                activateOnMachine: activateOnMachine
+                activateOnMachine: activateOnMachine,
+                tenantId: installTenantId
             ) {
             case .success(let validationDetails):
                 installProduct = validationDetails.product.resolvedProduct
@@ -894,6 +910,7 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
                 backendSuccessMessage = validationDetails.message
                 shouldSkipLocalActivation = validationDetails.skipLocalActivation
                 installRuntime = validationDetails.runtime
+                installTenantId = validationDetails.tenantId ?? installTenantId
 
                 await MainActor.run {
                     validatedLicense(validationDetails)
@@ -957,7 +974,8 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
                 releaseId: release.id,
                 productID: installProduct.productID,
                 licenseKey: licenseKey,
-                channel: release.channel
+                channel: release.channel,
+                tenantId: installTenantId
             ) { event in
                 if case .downloading(let stats) = event {
                     Task { @MainActor in
@@ -1098,7 +1116,7 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
         // for the SDK path; the backend itself no-ops (`runtime_not_applicable`)
         // for anything else, so this is skipped locally as a pure optimization.
         if installRuntime == .nexkeyRuntimeV1, let licenseKey {
-            await licenseBackend.migrateBinding(key: licenseKey)
+            await licenseBackend.migrateBinding(key: licenseKey, tenantId: installTenantId)
         }
 
         // `skipLocalActivation` predates Fase 5 and is scoped to the Cryptlex
@@ -1318,6 +1336,7 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
             LicenseBackendSyncRequest(
                 key: key,
                 product: license.product,
+                tenantId: license.tenantId,
                 edition: license.edition.rawValue.lowercased()
             )
         ]) {

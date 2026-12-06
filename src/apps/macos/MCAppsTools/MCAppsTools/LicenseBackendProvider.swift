@@ -187,7 +187,8 @@ struct AppLatestInfo: Sendable {
 protocol LicenseBackendProvider: Sendable {
     func validateInstallationLicense(
         key: String,
-        activateOnMachine: Bool
+        activateOnMachine: Bool,
+        tenantId: String?
     ) async -> Result<LicenseBackendValidation, LicenseOperationError>
 
     func syncLicenses(
@@ -224,7 +225,7 @@ protocol LicenseBackendProvider: Sendable {
     /// transport failure must not block the SDK activation that follows —
     /// the worst case on failure is the pre-Fase-5 seat behavior for this one
     /// machine, not a broken install.
-    func migrateBinding(key: String) async
+    func migrateBinding(key: String, tenantId: String?) async
 
     /// Clears any armed client-side rate-limit cooldown so that manual retries
     /// can reach the backend and observe fresh server status.
@@ -235,6 +236,13 @@ protocol LicenseBackendProvider: Sendable {
 }
 
 extension LicenseBackendProvider {
+    func validateInstallationLicense(
+        key: String,
+        activateOnMachine: Bool
+    ) async -> Result<LicenseBackendValidation, LicenseOperationError> {
+        await validateInstallationLicense(key: key, activateOnMachine: activateOnMachine, tenantId: nil)
+    }
+
     func syncLicenses(
         _ requests: [LicenseBackendSyncRequest]
     ) async -> Result<[LicenseBackendSync], LicenseOperationError> {
@@ -243,7 +251,10 @@ extension LicenseBackendProvider {
 
     func warmUp() async {}
     func fetchLatestApp() async -> AppLatestInfo? { nil }
-    func migrateBinding(key: String) async {}
+    func migrateBinding(key: String, tenantId: String?) async {}
+    func migrateBinding(key: String) async {
+        await migrateBinding(key: key, tenantId: nil)
+    }
     func clearRateLimitCooldown() async {}
     func checkReleases(for tenantId: String, matchItem: PluginLicenseItem?) async -> [ReleaseInfo]? { nil }
 }

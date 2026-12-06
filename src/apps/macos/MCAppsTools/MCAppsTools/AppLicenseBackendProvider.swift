@@ -74,19 +74,29 @@ final class AppLicenseBackendProvider: LicenseBackendProvider, @unchecked Sendab
     private let nexKeyConfigurationStore: NexKeyRuntimeConfigurationStore
     private let releasesCache: BackendReleasesCache
     private let machineFingerprintProvider: @Sendable () -> String
+    private let machineBindingProvider: @Sendable (String) -> String
 
     init(
         backendService: AppBackendService = AppBackendService(),
         productCredentialStore: ProductCredentialStore = ProductCredentialStore(),
         nexKeyConfigurationStore: NexKeyRuntimeConfigurationStore = NexKeyRuntimeConfigurationStore(),
         releasesCache: BackendReleasesCache = BackendReleasesCache(),
-        machineFingerprintProvider: @escaping @Sendable () -> String = { MachineFingerprint.generate() }
+        machineFingerprintProvider: @escaping @Sendable () -> String = { MachineFingerprint.hashedFingerprint() },
+        machineBindingProvider: @escaping @Sendable (String) -> String = { MachineFingerprint.machineBinding(for: $0) }
     ) {
         self.backendService = backendService
         self.productCredentialStore = productCredentialStore
         self.nexKeyConfigurationStore = nexKeyConfigurationStore
         self.releasesCache = releasesCache
         self.machineFingerprintProvider = machineFingerprintProvider
+        self.machineBindingProvider = machineBindingProvider
+    }
+
+    private static func normalizedTenantId(_ tenantId: String?) -> String? {
+        guard let trimmed = tenantId?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
+            return nil
+        }
+        return trimmed
     }
 
     var sharedReleasesCache: BackendReleasesCache { releasesCache }
@@ -94,11 +104,14 @@ final class AppLicenseBackendProvider: LicenseBackendProvider, @unchecked Sendab
 
     func validateInstallationLicense(
         key: String,
-        activateOnMachine: Bool
+        activateOnMachine: Bool,
+        tenantId: String?
     ) async -> Result<LicenseBackendValidation, LicenseOperationError> {
+        let binding = Self.normalizedTenantId(tenantId).map { machineBindingProvider($0) }
         let request = ValidateInstallationRequestDTO(
             key: key,
             machineFingerprint: machineFingerprintProvider(),
+            machineBinding: binding,
             activateOnMachine: activateOnMachine
         )
 
@@ -190,7 +203,8 @@ final class AppLicenseBackendProvider: LicenseBackendProvider, @unchecked Sendab
         var items: [SyncBatchItemDTO] = []
         for request in requests where request.useSyncBatch {
             let token = await backendService.sessionTokens.token(for: request.key)
-            items.append(SyncBatchItemDTO(key: request.key, sessionToken: token))
+            let binding = Self.normalizedTenantId(request.tenantId).map { machineBindingProvider($0) }
+            items.append(SyncBatchItemDTO(key: request.key, sessionToken: token, machineBinding: binding))
         }
 
         // Build releases check payload (Fase 2)
@@ -560,15 +574,25 @@ final class AppLicenseBackendProvider: LicenseBackendProvider, @unchecked Sendab
         product
     }
 
-    func migrateBinding(key: String) async {
+    func migrateBinding(key: String, tenantId: String?) async {
         guard let sessionToken = await backendService.sessionTokens.token(for: key), !sessionToken.isEmpty else {
             #if DEBUG
             Self.logger.debug("migrate-binding skipped — no session token cached for this key")
             #endif
             return
         }
+        guard let cleanTenantId = Self.normalizedTenantId(tenantId) else {
+            #if DEBUG
+            Self.logger.debug("migrate-binding skipped — missing tenantId for hashed-v1 binding")
+            #endif
+            return
+        }
+        let binding = machineBindingProvider(cleanTenantId)
         do {
-            let response = try await backendService.migrateBinding(sessionToken: sessionToken)
+            let response = try await backendService.migrateBinding(
+                sessionToken: sessionToken,
+                machineBinding: binding
+            )
             #if DEBUG
             Self.logger.debug("migrate-binding outcome=\(response.outcome, privacy: .public) activationId=\(response.activationId ?? "nil", privacy: .public)")
             #endif

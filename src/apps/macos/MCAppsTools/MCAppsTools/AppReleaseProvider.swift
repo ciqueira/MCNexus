@@ -4,15 +4,18 @@ final class AppReleaseProvider: ReleaseProvider, @unchecked Sendable {
     private let backendService: AppBackendService
     private let releasesCache: BackendReleasesCache
     private let machineFingerprintProvider: @Sendable () -> String
+    private let machineBindingProvider: @Sendable (String) -> String
 
     init(
         backendService: AppBackendService = AppBackendService(),
         releasesCache: BackendReleasesCache = BackendReleasesCache(),
-        machineFingerprintProvider: @escaping @Sendable () -> String = { MachineFingerprint.generate() }
+        machineFingerprintProvider: @escaping @Sendable () -> String = { MachineFingerprint.hashedFingerprint() },
+        machineBindingProvider: @escaping @Sendable (String) -> String = { MachineFingerprint.machineBinding(for: $0) }
     ) {
         self.backendService = backendService
         self.releasesCache = releasesCache
         self.machineFingerprintProvider = machineFingerprintProvider
+        self.machineBindingProvider = machineBindingProvider
     }
 
     convenience init(licenseProvider: AppLicenseBackendProvider) {
@@ -31,6 +34,7 @@ final class AppReleaseProvider: ReleaseProvider, @unchecked Sendable {
         productID: String,
         licenseKey: String?,
         channel: String,
+        tenantId: String?,
         progress: @escaping @Sendable (DownloadProgress) -> Void
     ) async throws -> URL {
         guard let licenseKey else {
@@ -41,10 +45,15 @@ final class AppReleaseProvider: ReleaseProvider, @unchecked Sendable {
         }
 
         let sessionToken = await backendService.sessionTokens.token(for: licenseKey)
+        let binding = tenantId?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .nilIfEmpty
+            .map { machineBindingProvider($0) }
 
         let request = ResolveDownloadRequestDTO(
             platform: "macos",
-            machineFingerprint: machineFingerprintProvider()
+            machineFingerprint: machineFingerprintProvider(),
+            machineBinding: binding
         )
 
         let resolved = try await backendService.resolveDownload(
@@ -67,5 +76,11 @@ final class AppReleaseProvider: ReleaseProvider, @unchecked Sendable {
         }
         progress(.completed(localURL: localURL))
         return localURL
+    }
+}
+
+private extension String {
+    var nilIfEmpty: String? {
+        isEmpty ? nil : self
     }
 }

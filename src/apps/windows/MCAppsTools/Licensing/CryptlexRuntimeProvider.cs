@@ -53,7 +53,7 @@ namespace MCAppsTools
 
         public string MachineFingerprint()
         {
-            return MachineFingerprintService.Generate();
+            return MachineFingerprintService.HashedFingerprint();
         }
     }
 }

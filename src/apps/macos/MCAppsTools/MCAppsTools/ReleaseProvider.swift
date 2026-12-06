@@ -48,5 +48,31 @@ protocol ReleaseProvider: Sendable {
     /// (PLAN_Release_Integrity_And_Listing.md §2.4). A mismatch — the digest
     /// present but wrong — is refused in every channel; that part never
     /// depends on this argument.
-    func downloadRelease(releaseId: String, productID: String, licenseKey: String?, channel: String, progress: @escaping @Sendable (DownloadProgress) -> Void) async throws -> URL
+    func downloadRelease(
+        releaseId: String,
+        productID: String,
+        licenseKey: String?,
+        channel: String,
+        tenantId: String?,
+        progress: @escaping @Sendable (DownloadProgress) -> Void
+    ) async throws -> URL
+}
+
+extension ReleaseProvider {
+    func downloadRelease(
+        releaseId: String,
+        productID: String,
+        licenseKey: String?,
+        channel: String,
+        progress: @escaping @Sendable (DownloadProgress) -> Void
+    ) async throws -> URL {
+        try await downloadRelease(
+            releaseId: releaseId,
+            productID: productID,
+            licenseKey: licenseKey,
+            channel: channel,
+            tenantId: nil,
+            progress: progress
+        )
+    }
 }
