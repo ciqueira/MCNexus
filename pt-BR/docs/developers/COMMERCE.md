@@ -38,10 +38,10 @@ O Nexus sincroniza os eventos de assinatura do Stripe diretamente com a chave de
 
 ## 6. Limite de Ativações por Compra (Multi-Seat)
 
-Cada oferta pode usar um limite fixo de máquinas por chave ou definir o limite de ativações diretamente pela quantidade (`quantity`) comprada no Stripe (`1 assento = 1 estação`), tanto em compra única quanto em assinatura recorrente:
+Cada oferta pode usar um limite fixo de máquinas por chave ou definir o limite de ativações diretamente pela quantidade comprada no Stripe, tanto em compra única quanto em assinatura recorrente. Por padrão, cada assento libera uma estação; a oferta também pode liberar mais de uma máquina por assento (por exemplo, 1 assento para 2 máquinas):
 
 - **Aumento de assentos:** adicionar assentos em uma assinatura entra em vigor imediatamente na chave de licença.
-- **Redução de assentos:** reduzir assentos pelo Stripe Customer Portal entra em vigor no fim do ciclo pago atual. Na virada do ciclo, o comprador tem uma janela de tolerância (`2x` o intervalo de sincronização) para desativar máquinas extras manualmente; se o uso continuar acima do novo limite, as estações sem atividade há mais tempo são liberadas automaticamente.
+- **Redução de assentos:** reduzir assentos pelo Stripe Customer Portal entra em vigor no fim do ciclo pago atual. Na virada do ciclo, o comprador tem um prazo curto de tolerância para desativar as máquinas extras manualmente; se o uso continuar acima do novo limite depois disso, as máquinas sem uso há mais tempo são liberadas automaticamente.
 
 ## 7. Aceite Legal Auditável e Divisão de Responsabilidades
 

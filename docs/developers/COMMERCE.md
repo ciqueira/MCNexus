@@ -38,10 +38,10 @@ Nexus synchronizes Stripe subscription events directly with the issued license k
 
 ## 6. Quantity-Based Multi-Seat Licensing
 
-Offers can configure a fixed seat limit per key or derive the activation limit directly from the purchased Stripe `quantity` (`1 seat = 1 workstation`), for both one-time purchases and recurring subscriptions:
+Offers can configure a fixed seat limit per key or derive the activation limit directly from the quantity purchased on Stripe, for both one-time purchases and recurring subscriptions. By default, each seat unlocks one workstation; an offer can also unlock more than one machine per seat (for example, 1 seat for 2 machines):
 
 - **Seat increases:** adding seats in a subscription applies immediately to the license key.
-- **Seat reductions:** reducing seats in the Stripe Customer Portal takes effect at the end of the current paid billing cycle. After the cycle turns, the buyer gets a grace window (`2x` the sync interval) to deactivate extra machines manually; if the key is still over the new limit, the least recently seen workstations are released automatically.
+- **Seat reductions:** reducing seats in the Stripe Customer Portal takes effect at the end of the current paid billing cycle. After the cycle turns, the buyer gets a short grace period to deactivate extra machines manually; if the key is still over the new limit afterwards, the machines unused for the longest time are released automatically.
 
 ## 7. Auditable Legal Acceptance & Division of Responsibilities
 

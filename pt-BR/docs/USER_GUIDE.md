@@ -8,7 +8,7 @@ O MCNexus centraliza a instalação, o licenciamento e o gerenciamento de versõ
 
 ## 1. Requisitos
 
-- **macOS:** macOS 15 ou posterior, em Apple Silicon ou Mac Intel compatível.
+- **macOS:** macOS 14.6 (Sonoma) ou posterior, em Apple Silicon ou Mac Intel compatível.
 - **Windows:** Windows 10 ou 11 x64. O Windows 11 ARM utiliza emulação x64.
 - **Conexão com a internet:** necessária para consultar licenças, versões e downloads.
 - **Permissões do sistema:** a instalação de arquivos OFX pode solicitar autorização para gravar no diretório compartilhado de plugins.
@@ -91,7 +91,7 @@ Quando o computador anterior ainda está acessível:
 4. Insira a chave e faça a nova ativação.
 5. Instale o plugin.
 
-Para evitar abuso, cada licença permite até 5 desativações em autoatendimento a cada 30 dias. Se esse limite for atingido, a ativação atual continua funcionando normalmente na máquina; entre em contato com o suporte em casos excepcionais.
+Para evitar abuso, as licenças costumam permitir até 5 desativações em autoatendimento a cada 30 dias (o limite pode variar conforme o produto). Se ele for atingido, a ativação atual continua funcionando normalmente na máquina; entre em contato com o suporte em casos excepcionais.
 
 Quando a máquina anterior não estiver acessível (por perda, falha de hardware ou formatação), abra o formulário de [problema de ativação](https://github.com/ciqueira/MCNexus/issues/new?template=activation_problem.yml). Informe somente os últimos quatro caracteres da chave se uma referência for necessária.
 
@@ -99,7 +99,7 @@ O gerenciamento remoto e totalmente self-service de ativações ainda está no [
 
 ## 8. Atualizações e sincronização em segundo plano
 
-O MCNexus consulta as versões publicadas e apresenta uma notificação quando encontra uma atualização compatível. As checagens de licença operam com **sincronização silenciosa em segundo plano** em lotes espaçados sem interromper playback ou render ativo no host, pausam quando o aplicativo é minimizado para a barra de menus ou systray, e exibem um botão de resync imediato caso uma janela offline expire.
+O MCNexus consulta as versões publicadas e apresenta uma notificação quando encontra uma atualização compatível. As checagens de licença operam com **sincronização silenciosa em segundo plano** em lotes espaçados sem interromper playback ou render ativo no host, pausam quando o aplicativo é minimizado para a barra de menus ou systray, e exibem um botão de resync imediato caso uma janela offline expire. O MCNexus também avisa com antecedência: você recebe uma notificação nativa quando a janela offline de uma licença está perto de acabar (e outra quando ela termina), e o tempo restante aparece em cada cartão de licença. A conferência é feita localmente, sem usar a rede, mesmo com o aplicativo minimizado.
 
 Controladoras MIDI compatíveis conectam-se automaticamente a plugins OFX com **NexControl** sem exigir mapeamento por plugin. O MCNexus exibe na barra de menus (macOS) ou systray (Windows) o status ao vivo da controladora e o diagnóstico de **Knob Activity**. É possível ativar ou liberar cada porta MIDI individualmente (visualizando quando uma porta está `Busy` em outro aplicativo), alternar o **Generic Encoder Mode** (`Auto-Detect` por padrão ou modos manuais), pausar/retomar o hub e recarregar perfis customizados.
 

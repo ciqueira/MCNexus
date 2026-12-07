@@ -130,7 +130,10 @@ O mecanismo está implementado:
 - a metade pública passa a viajar no keyring do produto, ao lado da chave de
   assinatura, de modo que toda cópia já instalada do produto confia nela;
 - ela nunca assina nada em operação normal. Os certificados são emitidos pela
-  chave de assinatura; a de recuperação fica sem uso até ser necessária.
+  chave de assinatura; a de recuperação fica sem uso até ser necessária;
+- a ferramenta de linha de comando da SDK, o `nexkeyctl`, gera essa chave de
+  recuperação e emite respostas de ativação offline a partir do arquivo de
+  pedido da máquina, sem rede e sem o serviço do Nexus.
 
 A troca em si, descrevendo como uma máquina pede um certificado e instala um sem nenhuma
 rede, é o mesmo fluxo offline documentado para desenvolvedores no

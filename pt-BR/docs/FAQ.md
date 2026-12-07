@@ -16,7 +16,7 @@ Utilize o link **Obter chave** disponibilizado para o plugin no [Discovery](DISC
 
 ### Posso transferir uma licença para outro computador?
 
-Todas as licenças utilizam ativação vinculada ao hardware, por node-lock. Se o computador anterior estiver acessível, desative a licença nele antes de ativá-la no novo computador. A remoção da chave local ou dos arquivos do plugin, isoladamente, não libera a ativação. As transferências em autoatendimento têm limite de 5 desativações por licença a cada 30 dias; se o limite for atingido, a máquina atual mantém a licença ativa.
+Todas as licenças utilizam ativação vinculada ao hardware, por node-lock. Se o computador anterior estiver acessível, desative a licença nele antes de ativá-la no novo computador. A remoção da chave local ou dos arquivos do plugin, isoladamente, não libera a ativação. As transferências em autoatendimento costumam ter limite de 5 desativações por licença a cada 30 dias (o limite pode variar conforme o produto); se o limite for atingido, a máquina atual mantém a licença ativa.
 
 Se o computador anterior foi perdido, formatado ou não pode mais ser acessado, abra o formulário de [problema de ativação](https://github.com/ciqueira/MCNexus/issues/new?template=activation_problem.yml) para solicitar a análise da ativação. Nunca publique a chave completa.
 

@@ -126,7 +126,10 @@ The mechanism is implemented:
 - the public half is carried in the product's keyring alongside the signing
   key, so every copy of the product already trusts it;
 - it never signs anything in normal operation. Certificates are issued by the
-  signing key; the recovery key sits unused until it is needed.
+  signing key; the recovery key sits unused until it is needed;
+- the SDK's command-line tool, `nexkeyctl`, can generate this recovery key and
+  issue offline activation responses from a machine's request file, with no
+  network and no Nexus service involved.
 
 The exchange itself, describing how a machine requests a certificate and installs it
 without any network, is the same offline flow documented for developers in
