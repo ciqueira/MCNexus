@@ -154,7 +154,8 @@
   <li>o desenvolvedor gera um par Ed25519 na máquina que escolher e guarda a metade privada offline;</li>
   <li>apenas a metade pública é enviada, e um envio que contenha a metade privada é <strong>recusado</strong>: esse caminho existe para impedir o engano, não para descartar o segredo em silêncio;</li>
   <li>a metade pública passa a viajar no keyring do produto, ao lado da chave de assinatura, de modo que toda cópia já instalada do produto confia nela;</li>
-  <li>ela nunca assina nada em operação normal. Os certificados são emitidos pela chave de assinatura; a de recuperação fica sem uso até ser necessária.</li>
+  <li>ela nunca assina nada em operação normal. Os certificados são emitidos pela chave de assinatura; a de recuperação fica sem uso até ser necessária;</li>
+  <li>a ferramenta de linha de comando da SDK, o <code>nexkeyctl</code>, gera essa chave de recuperação e emite respostas de ativação offline a partir do arquivo de pedido da máquina, sem rede e sem o serviço do Nexus.</li>
 </ul>
 <p>A troca em si, descrevendo como uma máquina pede um certificado e instala um sem nenhuma rede, é o mesmo fluxo offline documentado para desenvolvedores no <a href="https://github.com/ciqueira/NexKeyRuntime/blob/main/docs/OFFLINE.md" target="_blank" rel="noopener noreferrer">guia de ativação offline</a> da SDK. Continuidade não é um mecanismo separado, acoplado para emergências; é o caminho offline comum, usado quando não há mais serviço com quem falar.</p>
 <h3 id="o-que-um-caminho-de-recuperação-faria-e-o-que-não-faria">O que um caminho de recuperação faria e o que não faria</h3>

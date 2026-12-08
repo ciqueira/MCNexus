@@ -154,7 +154,8 @@
   <li>the developer generates an Ed25519 pair on a machine of their choosing and keeps the private half offline;</li>
   <li>only the public half is submitted, and a submission that contains the private half is <strong>refused</strong>: that path exists to stop the mistake, not to silently discard the secret;</li>
   <li>the public half is carried in the product's keyring alongside the signing key, so every copy of the product already trusts it;</li>
-  <li>it never signs anything in normal operation. Certificates are issued by the signing key; the recovery key sits unused until it is needed.</li>
+  <li>it never signs anything in normal operation. Certificates are issued by the signing key; the recovery key sits unused until it is needed;</li>
+  <li>the SDK's command-line tool, <code>nexkeyctl</code>, can generate this recovery key and issue offline activation responses from a machine's request file, with no network and no Nexus service involved.</li>
 </ul>
 <p>The exchange itself, describing how a machine requests a certificate and installs it without any network, is the same offline flow documented for developers in the SDK's <a href="https://github.com/ciqueira/NexKeyRuntime/blob/main/docs/OFFLINE.md" target="_blank" rel="noopener noreferrer">offline activation guide</a>. Continuity is not a separate mechanism bolted on for emergencies; it is the ordinary offline path, used when there is no service left to talk to.</p>
 <h3 id="what-a-recovery-path-would-and-would-not-do">What a recovery path would and would not do</h3>
