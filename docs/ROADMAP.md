@@ -208,6 +208,11 @@ access control, onboarding, service billing, and tenant isolation.
   webhooks automatically downgrade keys to `Demo` on full refunds
   (preserving in-place repurchase) and sync license state across dispute
   opening and resolution for both one-time purchases and subscriptions.
+- [x] **Render-Safe Archival:** protects finished deliveries. When a plugin
+  subscription ends, old projects no longer fall back to a watermark: a project
+  completed under an active license keeps rendering clean and offline on any
+  machine, including render nodes and workstations without a license. Creating
+  or changing looks still requires an active license.
 - [x] **Operational purchase records:** offers, orders, payments, support
   benefits, fulfillment, and email delivery are managed separately from the
   technical license and are visible in the Back Office.
@@ -292,13 +297,6 @@ impacting host stability or real-time playback performance.
   version pinning, enabling multi-seat post-production studios to freeze
   plugin versions across an entire facility during long-form projects and avoid
   accidental updates during active deliveries.
-- [ ] **Elastic licensing and render passes (Guest Pass & Overdraft):**
-  safeguards to prevent missed delivery deadlines and accidental watermarks
-  during production render spikes. Enables issuing temporary cryptographic
-  guest passes for dedicated render nodes or freelance assistants (including
-  headless background rendering without a graphical interface), alongside
-  pre-approved emergency license burst capacity (overdraft) reconciled later
-  through local cryptographic receipts.
 - [ ] **Two-way MIDI controller feedback and expanded hardware support:** send
   active plugin parameter values back to motorized faders and LED encoder rings,
   and broaden studio control-surface compatibility.

@@ -36,6 +36,10 @@ MCNexus checks available releases and displays a notification when it finds a co
 
 Read the [User Guide](USER_GUIDE.md) before changing computers or reinstalling the operating system.
 
+### What happens to my finished projects if I cancel my subscription?
+
+Projects finished under an active license keep rendering without a watermark and without an internet connection, on any machine, including render nodes. This is **Render-Safe Archival**. Creating or changing adjustments after the cancellation still requires an active license.
+
 ### How do I get technical support?
 
 Choose the appropriate form in the [Support Center](https://github.com/ciqueira/MCNexus/issues/new/choose). Separate forms are available for application installation, plugin installation, license activation, and general support.

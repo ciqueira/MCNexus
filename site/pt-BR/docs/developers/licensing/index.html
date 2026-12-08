@@ -107,6 +107,13 @@
 <p>Em estações isoladas sem internet, exporte uma requisição de ativação (<code>.req</code>), assine pelo gateway ou pela chave de recuperação gerando um certificado <code>.lic</code> e importe offline. A devolução de vaga usa o mesmo fluxo por arquivo.</p>
 <h2 id="5-keyring-de-assinatura-4-slots-e-chave-de-recuperação">5. Keyring de Assinatura (4 Slots) e Chave de Recuperação</h2>
 <p>Cada keyring de tenant comporta até <strong>4 chaves públicas Ed25519</strong>, permitindo rotação de chave sem quebrar instalações existentes. Nos planos Comercial Pro e Comercial SDK, o desenvolvedor gera e mantém suas próprias chaves offline de assinatura e recuperação: a metade privada nunca passa pelos servidores do Nexus, permitindo emitir certificados de emergência sem depender da infraestrutura da plataforma. Veja <a href="/pt-BR/docs/continuity/">Continuidade e Recuperação</a>.</p>
+<h2 id="6-render-safe-archival">6. Render-Safe Archival</h2>
+<p>O Render-Safe Archival protege entregas finalizadas contra o fim da assinatura.</p>
+<ul>
+  <li><strong>Problema:</strong> sem licença ativa, projetos antigos exibem marca d'água quando são reabertos para revisão, reexportação ou arquivo.</li>
+  <li><strong>O que muda:</strong> um projeto concluído com licença ativa continua renderizando limpo e offline em qualquer máquina, inclusive estações <code>Demo</code> e render nodes. Nenhuma imagem, timeline ou ajuste é enviado. Alterar o resultado depois da entrega exige licença ativa.</li>
+  <li><strong>Disponibilidade:</strong> Comercial Pro, Comercial SDK e Sandbox.</li>
+</ul>
     </article>
   </main>
 

@@ -36,6 +36,10 @@ O MCNexus consulta os lançamentos disponíveis e apresenta uma notificação qu
 
 Consulte o [Guia de Operação](USER_GUIDE.md) antes de trocar de computador ou reinstalar o sistema.
 
+### O que acontece com meus projetos finalizados se eu cancelar a assinatura?
+
+Projetos finalizados com licença ativa continuam renderizando sem marca d'água e sem internet, em qualquer máquina, inclusive em render nodes. Esse é o **Render-Safe Archival**. Criar ou alterar ajustes depois do cancelamento continua exigindo uma licença ativa.
+
 ### Como obtenho suporte técnico?
 
 Escolha o formulário correspondente na [Central de Suporte](https://github.com/ciqueira/MCNexus/issues/new/choose). Há formulários separados para instalação do aplicativo, instalação de plugins, ativação de licenças e suporte geral.

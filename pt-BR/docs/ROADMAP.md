@@ -218,6 +218,11 @@ cobrança do serviço e isolamento de tenants.
   `Demo` em estornos totais (preservando a recompra na mesma chave) e
   sincronizam o estado da licença na abertura e no desfecho da disputa em
   compras únicas e assinaturas.
+- [x] **Render-Safe Archival:** protege entregas já finalizadas. Quando a
+  assinatura de um plugin termina, projetos antigos não voltam a renderizar com
+  marca d'água: um projeto concluído com licença ativa continua renderizando
+  limpo e offline em qualquer máquina, inclusive em render nodes e estações sem
+  licença. Criar ou alterar looks continua exigindo licença ativa.
 - [x] **Registros operacionais de compra:** ofertas, pedidos, pagamentos,
   benefícios de suporte, fulfillment e entrega de e-mail são administrados
   separadamente da licença técnica e ficam visíveis no Back Office.
@@ -308,13 +313,6 @@ o desempenho em tempo real durante a reprodução.
   ou suíte de edição, permitindo que estúdios de pós-produção mantenham paridade
   exata de versões entre todas as ilhas durante produções longas, evitando
   atualizações acidentais em meio a entregas ativas.
-- [ ] **Licenciamento elástico e passes de render (Guest Pass e Overdraft):**
-  proteções contra entregas atrasadas e marcas d'água acidentais em picos de
-  produção, permitindo delegar passes temporários de curta duração para nodes de
-  renderização ou freelancers (inclusive em modo *headless*, executando render
-  em segundo plano sem interface gráfica) e autorizar capacidade emergencial
-  excedente (*overdraft*) com conciliação posterior garantida por recibos
-  criptográficos locais.
 - [ ] **Feedback bidirecional para controladoras MIDI e suporte ampliado de
   hardware:** retornar automaticamente os valores ativos dos parâmetros do
   plugin para faders motorizados e anéis de LED, ampliando a compatibilidade com

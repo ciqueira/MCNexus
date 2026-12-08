@@ -37,3 +37,11 @@ For workstations with zero network access, export an activation request (`.req`)
 ## 5. Signing Keyrings (4 Slots) & Recovery Authority
 
 Each tenant keyring holds up to **4 public Ed25519 keys**, allowing zero-downtime key rotation without invalidating already-installed binaries. On Commercial Pro and Commercial SDK plans, developers generate and hold their own offline signing and recovery keys: the private half never touches Nexus servers, enabling emergency certificate issuance independently of Nexus infrastructure. See [Continuity & Recovery](../CONTINUITY.md).
+
+
+## 6. Render-Safe Archival
+
+Render-Safe Archival protects finished deliveries against the end of a subscription.
+
+- **Problem:** without an active license, old projects show a watermark when they are reopened for review, re-export, or archive.
+- **What changes:** a project completed under an active license keeps rendering clean and offline on any machine, including `Demo` workstations and render nodes. No images, timelines, or effect settings are sent. Changing the result after delivery requires an active license.

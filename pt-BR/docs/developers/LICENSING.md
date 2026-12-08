@@ -37,3 +37,11 @@ Em estações isoladas sem internet, exporte uma requisição de ativação (`.r
 ## 5. Keyring de Assinatura (4 Slots) e Chave de Recuperação
 
 Cada keyring de tenant comporta até **4 chaves públicas Ed25519**, permitindo rotação de chave sem quebrar instalações existentes. Nos planos Comercial Pro e Comercial SDK, o desenvolvedor gera e mantém suas próprias chaves offline de assinatura e recuperação: a metade privada nunca passa pelos servidores do Nexus, permitindo emitir certificados de emergência sem depender da infraestrutura da plataforma. Veja [Continuidade e Recuperação](../CONTINUITY.md).
+
+
+## 6. Render-Safe Archival
+
+O Render-Safe Archival protege entregas finalizadas contra o fim da assinatura.
+
+- **Problema:** sem licença ativa, projetos antigos exibem marca d'água quando são reabertos para revisão, reexportação ou arquivo.
+- **O que muda:** um projeto concluído com licença ativa continua renderizando limpo e offline em qualquer máquina, inclusive estações `Demo` e render nodes. Nenhuma imagem, timeline ou ajuste é enviado. Alterar o resultado depois da entrega exige licença ativa.
