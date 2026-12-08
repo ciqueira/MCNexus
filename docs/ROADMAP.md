@@ -208,11 +208,10 @@ access control, onboarding, service billing, and tenant isolation.
   webhooks automatically downgrade keys to `Demo` on full refunds
   (preserving in-place repurchase) and sync license state across dispute
   opening and resolution for both one-time purchases and subscriptions.
-- [x] **Render-Safe Archival:** protects finished deliveries. When a plugin
-  subscription ends, old projects no longer fall back to a watermark: a project
-  completed under an active license keeps rendering clean and offline on any
-  machine, including render nodes and workstations without a license. Creating
-  or changing looks still requires an active license.
+- [x] **Render-Safe Archival:** projects saved under an active license continue
+  rendering without a watermark and offline on any machine, including render
+  nodes and workstations with no license or an ended subscription. Creating or
+  modifying adjustments still requires an active license.
 - [x] **Operational purchase records:** offers, orders, payments, support
   benefits, fulfillment, and email delivery are managed separately from the
   technical license and are visible in the Back Office.

@@ -218,11 +218,10 @@ cobrança do serviço e isolamento de tenants.
   `Demo` em estornos totais (preservando a recompra na mesma chave) e
   sincronizam o estado da licença na abertura e no desfecho da disputa em
   compras únicas e assinaturas.
-- [x] **Render-Safe Archival:** protege entregas já finalizadas. Quando a
-  assinatura de um plugin termina, projetos antigos não voltam a renderizar com
-  marca d'água: um projeto concluído com licença ativa continua renderizando
-  limpo e offline em qualquer máquina, inclusive em render nodes e estações sem
-  licença. Criar ou alterar looks continua exigindo licença ativa.
+- [x] **Render-Safe Archival:** projetos salvos com licença ativa continuam
+  renderizando sem marca d'água e offline em qualquer máquina, incluindo render
+  nodes e estações sem licença ou com assinatura encerrada. Criar ou alterar
+  ajustes continua exigindo licença ativa.
 - [x] **Registros operacionais de compra:** ofertas, pedidos, pagamentos,
   benefícios de suporte, fulfillment e entrega de e-mail são administrados
   separadamente da licença técnica e ficam visíveis no Back Office.

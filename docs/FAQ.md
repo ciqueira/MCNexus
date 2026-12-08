@@ -38,7 +38,7 @@ Read the [User Guide](USER_GUIDE.md) before changing computers or reinstalling t
 
 ### What happens to my finished projects if I cancel my subscription?
 
-Projects finished under an active license keep rendering without a watermark and without an internet connection, on any machine, including render nodes. This is **Render-Safe Archival**. Creating or changing adjustments after the cancellation still requires an active license.
+With **Render-Safe Archival**, projects saved under an active license continue rendering without a watermark and offline on any machine, including render nodes. Creating or modifying adjustments after cancellation requires an active license.
 
 ### How do I get technical support?
 

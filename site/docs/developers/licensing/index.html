@@ -108,12 +108,7 @@
 <h2 id="5-signing-keyrings-4-slots-recovery-authority">5. Signing Keyrings (4 Slots) & Recovery Authority</h2>
 <p>Each tenant keyring holds up to <strong>4 public Ed25519 keys</strong>, allowing zero-downtime key rotation without invalidating already-installed binaries. On Commercial Pro and Commercial SDK plans, developers generate and hold their own offline signing and recovery keys: the private half never touches Nexus servers, enabling emergency certificate issuance independently of Nexus infrastructure. See <a href="/docs/continuity/">Continuity & Recovery</a>.</p>
 <h2 id="6-render-safe-archival">6. Render-Safe Archival</h2>
-<p>Render-Safe Archival protects finished deliveries against the end of a subscription.</p>
-<ul>
-  <li><strong>Problem:</strong> without an active license, old projects show a watermark when they are reopened for review, re-export, or archive.</li>
-  <li><strong>What changes:</strong> a project completed under an active license keeps rendering clean and offline on any machine, including <code>Demo</code> workstations and render nodes. No images, timelines, or effect settings are sent. Changing the result after delivery requires an active license.</li>
-  <li><strong>Availability:</strong> Commercial Pro, Commercial SDK, and Sandbox.</li>
-</ul>
+<p>Allows finished projects to be reopened, rendered, and archived without a watermark and without network access, even when the machine has no active license. Projects saved under an active license render clean and offline on any machine, including <code>Demo</code> workstations and render nodes, without transmitting images, timelines, or parameter values. Changing any parameter or applying the plugin to new clips requires an active license.</p>
     </article>
   </main>
 

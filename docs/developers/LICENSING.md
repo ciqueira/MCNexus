@@ -41,7 +41,4 @@ Each tenant keyring holds up to **4 public Ed25519 keys**, allowing zero-downtim
 
 ## 6. Render-Safe Archival
 
-Render-Safe Archival protects finished deliveries against the end of a subscription.
-
-- **Problem:** without an active license, old projects show a watermark when they are reopened for review, re-export, or archive.
-- **What changes:** a project completed under an active license keeps rendering clean and offline on any machine, including `Demo` workstations and render nodes. No images, timelines, or effect settings are sent. Changing the result after delivery requires an active license.
+Allows finished projects to be reopened, rendered, and archived without a watermark and without network access, even when the machine has no active license. Projects saved under an active license render clean and offline on any machine, including `Demo` workstations and render nodes, without transmitting images, timelines, or parameter values. Changing any parameter or applying the plugin to new clips requires an active license.

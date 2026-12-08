@@ -38,7 +38,7 @@ Consulte o [Guia de Operação](USER_GUIDE.md) antes de trocar de computador ou 
 
 ### O que acontece com meus projetos finalizados se eu cancelar a assinatura?
 
-Projetos finalizados com licença ativa continuam renderizando sem marca d'água e sem internet, em qualquer máquina, inclusive em render nodes. Esse é o **Render-Safe Archival**. Criar ou alterar ajustes depois do cancelamento continua exigindo uma licença ativa.
+Com o **Render-Safe Archival**, projetos salvos com licença ativa continuam renderizando sem marca d'água e offline em qualquer máquina, incluindo render nodes. Criar ou alterar ajustes após o cancelamento exige licença ativa.
 
 ### Como obtenho suporte técnico?
 
