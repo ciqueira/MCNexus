@@ -88,7 +88,7 @@ Backend, native SDK, and desktop client for commercial or open-source software. 
 
 ## Application Compatibility
 
-- **macOS:** macOS 15 or later, including Apple Silicon and supported Intel Macs.
+- **macOS:** macOS 14.6 (Sonoma) or later, including Apple Silicon and supported Intel Macs.
 - **Windows:** Windows 10/11 x64, with Windows 11 ARM support through x64 emulation.
 - **Linux:** under consideration when compatible plugins and user demand
   justify the additional platform lifecycle.

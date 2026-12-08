@@ -89,7 +89,7 @@ Backend, SDK nativa e aplicativo cliente para software comercial ou open source.
 
 ## Compatibilidade do Aplicativo
 
-- **macOS:** macOS 15 ou posterior, incluindo Apple Silicon e Macs Intel compatíveis.
+- **macOS:** macOS 14.6 (Sonoma) ou posterior, incluindo Apple Silicon e Macs Intel compatíveis.
 - **Windows:** Windows 10/11 x64, com suporte ao Windows 11 ARM por emulação x64.
 - **Linux:** em consideração quando os plugins compatíveis e a demanda dos
   usuários justificarem o ciclo adicional de plataforma.
