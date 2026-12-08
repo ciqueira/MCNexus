@@ -34,11 +34,10 @@ Every signed Ed25519 activation certificate carries two independent deadlines:
 
 For workstations with zero network access, export an activation request (`.req`), sign it via the gateway or recovery authority into a `.lic` certificate, and import it offline. Seat release uses the same file-based deactivation proof path.
 
-## 5. Signing Keyrings (4 Slots) & Recovery Authority
-
-Each tenant keyring holds up to **4 public Ed25519 keys**, allowing zero-downtime key rotation without invalidating already-installed binaries. On Commercial Pro and Commercial SDK plans, developers generate and hold their own offline signing and recovery keys: the private half never touches Nexus servers, enabling emergency certificate issuance independently of Nexus infrastructure. See [Continuity & Recovery](../CONTINUITY.md).
-
-
-## 6. Render-Safe Archival
+## 5. Render-Safe Archival
 
 Allows finished projects to be reopened, rendered, and archived without a watermark and without network access, even when the machine has no active license. Projects saved under an active license render clean and offline on any machine, including `Demo` workstations and render nodes, without transmitting images, timelines, or parameter values. Changing any parameter or applying the plugin to new clips requires an active license.
+
+## 6. Signing Keyrings (4 Slots) & Recovery Authority
+
+Each tenant keyring holds up to **4 public Ed25519 keys**, allowing zero-downtime key rotation without invalidating already-installed binaries. On Commercial Pro and Commercial SDK plans, developers generate and hold their own offline signing and recovery keys: the private half never touches Nexus servers, enabling emergency certificate issuance independently of Nexus infrastructure. See [Continuity & Recovery](../CONTINUITY.md).

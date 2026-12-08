@@ -34,11 +34,10 @@ Cada certificado Ed25519 assinado carrega dois prazos independentes:
 
 Em estações isoladas sem internet, exporte uma requisição de ativação (`.req`), assine pelo gateway ou pela chave de recuperação gerando um certificado `.lic` e importe offline. A devolução de vaga usa o mesmo fluxo por arquivo.
 
-## 5. Keyring de Assinatura (4 Slots) e Chave de Recuperação
-
-Cada keyring de tenant comporta até **4 chaves públicas Ed25519**, permitindo rotação de chave sem quebrar instalações existentes. Nos planos Comercial Pro e Comercial SDK, o desenvolvedor gera e mantém suas próprias chaves offline de assinatura e recuperação: a metade privada nunca passa pelos servidores do Nexus, permitindo emitir certificados de emergência sem depender da infraestrutura da plataforma. Veja [Continuidade e Recuperação](../CONTINUITY.md).
-
-
 ## 6. Render-Safe Archival
 
 Permite reabrir, renderizar e arquivar projetos finalizados sem marca d'água e sem conexão, mesmo sem licença ativa na máquina. Projetos salvos com licença ativa renderizam sem marca d'água e offline em qualquer estação, incluindo máquinas em modo `Demo` e render nodes, sem transmitir imagens, timelines ou valores de parâmetro. Qualquer alteração de parâmetro ou aplicação do plugin em novos clipes exige licença ativa.
+
+## 5. Keyring de Assinatura (4 Slots) e Chave de Recuperação
+
+Cada keyring de tenant comporta até **4 chaves públicas Ed25519**, permitindo rotação de chave sem quebrar instalações existentes. Nos planos Comercial Pro e Comercial SDK, o desenvolvedor gera e mantém suas próprias chaves offline de assinatura e recuperação: a metade privada nunca passa pelos servidores do Nexus, permitindo emitir certificados de emergência sem depender da infraestrutura da plataforma. Veja [Continuidade e Recuperação](../CONTINUITY.md).
