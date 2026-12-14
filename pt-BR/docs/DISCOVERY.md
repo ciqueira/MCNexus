@@ -29,7 +29,6 @@ Plugin completo, chave gratuita, sem prazo de validade.
 | Paul Dore - Scan<br>[ciqueira/BaldavengerOFX](https://github.com/ciqueira/BaldavengerOFX) | [Obter chave](https://get.mcnexus.app/baldavengerofx-scan?utm_source=mcnexus&utm_medium=docs&utm_content=discovery-pt) |  |
 | Paul Dore - SoftClip<br>[ciqueira/BaldavengerOFX](https://github.com/ciqueira/BaldavengerOFX) | [Obter chave](https://get.mcnexus.app/baldavengerofx-softclip?utm_source=mcnexus&utm_medium=docs&utm_content=discovery-pt) |  |
 | MC Color Equalizer<br>[ciqueira/ColorEqualizer](https://github.com/ciqueira/ColorEqualizer) | [Obter chave](https://get.mcnexus.app/color-equalizer?utm_source=mcnexus&utm_medium=docs&utm_content=discovery-pt) | [Torne-se um apoiador](https://buy.mcnexus.app/color-equalizer?utm_source=mcnexus&utm_medium=docs&utm_content=discovery-pt) |
-| MC Vector<br>[ciqueira/Vector](https://github.com/ciqueira/Vector) | [Obter chave](https://get.mcnexus.app/vector?utm_source=mcnexus&utm_medium=docs&utm_content=discovery-pt) | [Torne-se um apoiador](https://buy.mcnexus.app/vector?utm_source=mcnexus&utm_medium=docs&utm_content=discovery-pt) |
 | ODT N6 Color<br>[ciqueira/OpenDisplayTransform-OFX](https://github.com/ciqueira/OpenDisplayTransform-OFX) | [Obter chave](https://get.mcnexus.app/odtn6color?utm_source=mcnexus&utm_medium=docs&utm_content=discovery-pt) | [Torne-se um apoiador](https://buy.mcnexus.app/odtn6-supporter?utm_source=mcnexus&utm_medium=docs&utm_content=discovery-pt) |
 
 ### Análise e utilitários
