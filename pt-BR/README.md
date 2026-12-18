@@ -44,7 +44,7 @@ estação de trabalho.
 
 A **Microsoft Store é o canal oficial e recomendado para instalação no Windows**, garantindo integridade de código e atualizações automáticas em segundo plano. O instalador `.exe` continua disponível no GitHub como alternativa para instalação manual.
 
-> **Observação sobre a instalação:** o instalador direto para Windows distribuído pelo GitHub ainda não possui assinatura de código e pode exibir um alerta do Microsoft Defender SmartScreen. A versão para macOS ainda não possui assinatura com certificado Apple Developer ID nem notarização pela Apple, portanto o Gatekeeper também pode exibir um alerta. Os downloads oficiais estão disponíveis na Microsoft Store e neste repositório.
+> **Observação sobre a instalação:** a versão oficial para macOS é assinada com certificado Apple Developer ID e notarizada pela Apple. O instalador `.exe` direto para Windows distribuído pelo GitHub ainda não possui assinatura de código e pode exibir um alerta do Microsoft Defender SmartScreen. Os downloads oficiais estão disponíveis pela Microsoft Store e por este repositório.
 
 ## Plugins Integrados
 

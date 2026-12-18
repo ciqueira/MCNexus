@@ -105,10 +105,10 @@
   <li><strong>Hard offline limit:</strong> the offline deadline enforced locally by the SDK (default 30 days, configurable up to 365 days). The issuer ensures the offline window always covers multiple renewal attempts.</li>
 </ul>
 <p>For workstations with zero network access, export an activation request (<code>.req</code>), sign it via the gateway or recovery authority into a <code>.lic</code> certificate, and import it offline. Seat release uses the same file-based deactivation proof path.</p>
-<h2 id="5-signing-keyrings-4-slots-recovery-authority">5. Signing Keyrings (4 Slots) & Recovery Authority</h2>
-<p>Each tenant keyring holds up to <strong>4 public Ed25519 keys</strong>, allowing zero-downtime key rotation without invalidating already-installed binaries. On Commercial Pro and Commercial SDK plans, developers generate and hold their own offline signing and recovery keys: the private half never touches Nexus servers, enabling emergency certificate issuance independently of Nexus infrastructure. See <a href="/docs/continuity/">Continuity & Recovery</a>.</p>
-<h2 id="6-render-safe-archival">6. Render-Safe Archival</h2>
+<h2 id="5-render-safe-archival">5. Render-Safe Archival</h2>
 <p>Allows finished projects to be reopened, rendered, and archived without a watermark and without network access, even when the machine has no active license. Projects saved under an active license render clean and offline on any machine, including <code>Demo</code> workstations and render nodes, without transmitting images, timelines, or parameter values. Changing any parameter or applying the plugin to new clips requires an active license.</p>
+<h2 id="6-signing-keyrings-4-slots-recovery-authority">6. Signing Keyrings (4 Slots) & Recovery Authority</h2>
+<p>Each tenant keyring holds up to <strong>4 public Ed25519 keys</strong>, allowing zero-downtime key rotation without invalidating already-installed binaries. On Commercial Pro and Commercial SDK plans, developers generate and hold their own offline signing and recovery keys: the private half never touches Nexus servers, enabling emergency certificate issuance independently of Nexus infrastructure. See <a href="/docs/continuity/">Continuity & Recovery</a>.</p>
     </article>
   </main>
 

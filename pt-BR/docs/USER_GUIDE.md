@@ -21,17 +21,8 @@ Utilize os links oficiais disponíveis no [repositório MCNexus](https://github.
 
 ### Avisos importantes
 
+- A versão oficial para macOS é assinada com certificado Apple Developer ID e notarizada pela Apple. Na primeira abertura, o macOS exibe apenas a confirmação padrão para aplicativos baixados da internet.
 - O instalador direto para Windows pode apresentar um alerta do Microsoft Defender SmartScreen porque ainda não possui assinatura de código.
-- A versão para macOS não possui assinatura com Developer ID nem notarização da Apple.
-- O macOS pode bloquear a primeira abertura. Primeiro, use Control-clique em MCNexus.app, escolha Abrir e confirme a abertura.
-- Se o bloqueio continuar, abra Ajustes do Sistema > Privacidade e Segurança e permita a execução do MCNexus.
-- Como alternativa, se o aplicativo foi baixado de uma fonte oficial e confiável, execute no Terminal:
-
-```bash
-xattr -cr /Applications/MCNexus.app
-```
-
-- Depois, tente abrir o MCNexus novamente.
 - Não utilize instaladores enviados por terceiros.
 
 No Windows, determinadas operações podem solicitar privilégios administrativos. No macOS, o sistema pode solicitar autorização equivalente.

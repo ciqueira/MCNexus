@@ -4,7 +4,7 @@
 
 [Home](../README.md) · [Discovery](DISCOVERY.md) · [User Guide](USER_GUIDE.md) · [Developers](DEVELOPERS.md) · [FAQ](FAQ.md) · [Continuity](CONTINUITY.md)
 
-Last updated: November 17, 2026
+Last updated: December 18, 2026
 
 This roadmap separates implemented capabilities, current work, planned work,
 and items under consideration. Known limitations and remaining validation
@@ -19,9 +19,10 @@ speculative delivery dates.
 - An unchecked item is not yet available as a complete capability. Its scope
   may change as testing, production evidence, and developer feedback are
   collected.
-- The Microsoft Store is the official and recommended Windows channel. The
-  direct Windows installer is not currently code-signed, and the macOS build is
-  not yet signed with Apple Developer ID or notarized.
+- The Microsoft Store is the official and recommended Windows channel, and the
+  official macOS build is signed with an Apple Developer ID certificate and
+  notarized by Apple. The direct Windows installer distributed through GitHub
+  is not currently code-signed.
 - Developer integrations are currently reviewed and configured per project.
   There is no public onboarding API or fully self-service developer portal.
 - The licensing core is not specific to OFX. OFX plugins for post-production
@@ -81,6 +82,10 @@ access control, onboarding, service billing, and tenant isolation.
 
 ### Desktop Experience and Distribution
 
+- [x] **Signed and notarized macOS distribution:** official macOS Universal
+  (`arm64` and `x86_64`) app and DMG releases are signed with an Apple
+  Developer ID certificate, built with Hardened Runtime, and notarized by Apple
+  with stapled tickets for Gatekeeper verification, including on offline machines.
 - [x] **Official Windows distribution:** MCNexus is available from the
   [Microsoft Store](https://apps.microsoft.com/detail/9n1qqt1xc825), the
   official and recommended Windows channel, with Store-managed distribution
@@ -245,10 +250,11 @@ Current work covers code signing, cross-platform consistency, expanded Commerce
 operations, and interactive developer evaluation.
 
 - [ ] **Code signing and release validation:** sign the direct Windows
-  installer, sign and notarize the macOS application, validate Gatekeeper and
-  SmartScreen behavior, complete negative download-integrity verification, and
-  test releases on clean machines. The Microsoft Store remains the official
-  Windows channel during this work.
+  installer, sign and notarize the standalone macOS CLI tooling (`nexkeyctl`),
+  validate SmartScreen behavior and notarized macOS releases on clean machines,
+  and complete negative download-integrity verification. The Microsoft Store
+  remains the official Windows channel, and the macOS application and DMG are
+  now signed with Apple Developer ID and notarized.
 - [ ] **License lifecycle consistency and platform parity:** complete
   activation-reuse validation and add a beta opt-in toggle in the desktop
   interface.

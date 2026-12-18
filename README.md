@@ -43,7 +43,7 @@ installation, updates, rollback, and hardware MIDI hub routing on the workstatio
 
 The **Microsoft Store is the official and recommended installation channel for Windows**, providing code integrity and automatic background updates. The `.exe` installer remains available through GitHub as an alternative for manual installation.
 
-> **Installation notice:** the direct Windows installer distributed through GitHub is not currently code-signed and may display a Microsoft Defender SmartScreen warning. The macOS build is not currently signed with an Apple Developer ID certificate or notarized by Apple, so Gatekeeper may also display a warning. Official downloads are available through the Microsoft Store and this repository.
+> **Installation notice:** the official macOS build is signed with an Apple Developer ID certificate and notarized by Apple. The direct Windows `.exe` installer distributed through GitHub is not currently code-signed and may display a Microsoft Defender SmartScreen warning. Official downloads are available through the Microsoft Store and this repository.
 
 ## Discover Plugins
 

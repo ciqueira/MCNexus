@@ -4,7 +4,7 @@
 
 [Início](../README.md) · [Discovery](DISCOVERY.md) · [Guia de Operação](USER_GUIDE.md) · [Desenvolvedores](DEVELOPERS.md) · [FAQ](FAQ.md) · [Continuidade](CONTINUITY.md)
 
-Última atualização: 17 de novembro de 2026
+Última atualização: 18 de dezembro de 2026
 
 Este roadmap separa capacidades implementadas, trabalho atual, trabalho
 planejado e itens em consideração. As limitações conhecidas e os requisitos de
@@ -20,9 +20,10 @@ atribui datas especulativas.
 - Um item não marcado ainda não está disponível como capacidade completa. Seu
   escopo pode mudar conforme sejam coletados testes, evidências de produção e
   feedback de desenvolvedores.
-- A Microsoft Store é o canal oficial e recomendado no Windows. O instalador
-  direto do Windows ainda não possui assinatura de código, e a versão para
-  macOS ainda não possui assinatura Apple Developer ID nem notarização.
+- A Microsoft Store é o canal oficial e recomendado no Windows, e a versão
+  oficial para macOS é assinada com certificado Apple Developer ID e notarizada
+  pela Apple. O instalador direto do Windows distribuído pelo GitHub ainda não
+  possui assinatura de código.
 - As integrações de desenvolvedores ainda são revisadas e configuradas por
   projeto. Não existe uma API pública de onboarding nem um portal do
   desenvolvedor totalmente self-service.
@@ -84,6 +85,11 @@ cobrança do serviço e isolamento de tenants.
 
 ### Experiência Desktop e Distribuição
 
+- [x] **Distribuição assinada e notarizada no macOS:** os releases oficiais
+  Universal (`arm64` e `x86_64`) do aplicativo e do DMG para macOS são
+  assinados com certificado Apple Developer ID, compilados com Hardened Runtime
+  e notarizados pela Apple com tickets grampeados (*stapled*) para validação
+  pelo Gatekeeper, inclusive em máquinas offline.
 - [x] **Distribuição oficial no Windows:** o MCNexus está disponível na
   [Microsoft Store](https://apps.microsoft.com/detail/9n1qqt1xc825), canal
   oficial e recomendado no Windows, com distribuição gerenciada pela Store e
@@ -257,10 +263,12 @@ O trabalho atual cobre assinatura de código, consistência entre plataformas,
 ampliação das operações Commerce e avaliação interativa por desenvolvedores.
 
 - [ ] **Assinatura de código e validação de releases:** assinar o instalador
-  direto do Windows, assinar e notarizar o aplicativo macOS, validar o
-  comportamento do Gatekeeper e do SmartScreen, concluir a verificação negativa
-  de integridade de pacotes e testar releases em máquinas limpas. A Microsoft
-  Store permanece como o canal oficial no Windows durante esse trabalho.
+  direto do Windows, assinar e notarizar o utilitário CLI standalone no macOS
+  (`nexkeyctl`), validar o comportamento do SmartScreen e testar os releases
+  notarizados de macOS em máquinas limpas, além de concluir a verificação
+  negativa de integridade de pacotes. A Microsoft Store permanece como o canal
+  oficial no Windows, e o aplicativo e o DMG de macOS já são assinados com
+  Apple Developer ID e notarizados.
 - [ ] **Consistência do ciclo de licença e paridade entre plataformas:** concluir
   a validação de reuso de ativações e adicionar um seletor de canal beta na
   interface do aplicativo desktop.

@@ -80,13 +80,13 @@
     </aside>
     <article class="doc-content">
       <h1 id="nexus-roadmap">Nexus Roadmap</h1>
-<p>Last updated: November 17, 2026</p>
+<p>Last updated: December 18, 2026</p>
 <p>This roadmap separates implemented capabilities, current work, planned work, and items under consideration. Known limitations and remaining validation requirements are included with the related work. The roadmap does not assign speculative delivery dates.</p>
 <h2 id="how-to-read-this-roadmap">How to Read This Roadmap</h2>
 <ul>
   <li>A checked item means the capability is implemented in the current code and operating model. It does not by itself claim an SLA, independent security certification, universal host compatibility, or automatic legal compliance.</li>
   <li>An unchecked item is not yet available as a complete capability. Its scope may change as testing, production evidence, and developer feedback are collected.</li>
-  <li>The Microsoft Store is the official and recommended Windows channel. The direct Windows installer is not currently code-signed, and the macOS build is not yet signed with Apple Developer ID or notarized.</li>
+  <li>The Microsoft Store is the official and recommended Windows channel, and the official macOS build is signed with an Apple Developer ID certificate and notarized by Apple. The direct Windows installer distributed through GitHub is not currently code-signed.</li>
   <li>Developer integrations are currently reviewed and configured per project. There is no public onboarding API or fully self-service developer portal.</li>
   <li>The licensing core is not specific to OFX. OFX plugins for post-production hosts are the kind of software served today; other kinds are planned work, listed below.</li>
   <li>Commerce capabilities are implemented. Broader promotion remains gated by expanded end-to-end operational testing and the applicable legal and accounting review.</li>
@@ -109,6 +109,7 @@
 <h2 id="implemented-capabilities">Implemented Capabilities</h2>
 <h3 id="desktop-experience-and-distribution">Desktop Experience and Distribution</h3>
 <ul>
+  <li><span class="task-done" aria-label="done">✓</span> <strong>Signed and notarized macOS distribution:</strong> official macOS Universal (<code>arm64</code> and <code>x86_64</code>) app and DMG releases are signed with an Apple Developer ID certificate, built with Hardened Runtime, and notarized by Apple with stapled tickets for Gatekeeper verification, including on offline machines.</li>
   <li><span class="task-done" aria-label="done">✓</span> <strong>Official Windows distribution:</strong> MCNexus is available from the <a href="https://apps.microsoft.com/detail/9n1qqt1xc825" target="_blank" rel="noopener noreferrer">Microsoft Store</a>, the official and recommended Windows channel, with Store-managed distribution and automatic background updates. A direct installer remains available as an alternative, with the signing limitation described above.</li>
   <li><span class="task-done" aria-label="done">✓</span> <strong>Native macOS and Windows applications:</strong> platform-specific clients for license activation, plugin management, update detection, installation of previous versions, and rollback.</li>
   <li><span class="task-done" aria-label="done">✓</span> <strong>OFX installation and removal:</strong> automatic installation in native system locations, explicit separation between license and plugin actions, installation recovery, and transparent uninstall behavior.</li>
@@ -155,7 +156,7 @@
 <h2 id="current-work">Current Work</h2>
 <p>Current work covers code signing, cross-platform consistency, expanded Commerce operations, and interactive developer evaluation.</p>
 <ul>
-  <li><span class="task-todo" aria-label="todo">○</span> <strong>Code signing and release validation:</strong> sign the direct Windows installer, sign and notarize the macOS application, validate Gatekeeper and SmartScreen behavior, complete negative download-integrity verification, and test releases on clean machines. The Microsoft Store remains the official Windows channel during this work.</li>
+  <li><span class="task-todo" aria-label="todo">○</span> <strong>Code signing and release validation:</strong> sign the direct Windows installer, sign and notarize the standalone macOS CLI tooling (<code>nexkeyctl</code>), validate SmartScreen behavior and notarized macOS releases on clean machines, and complete negative download-integrity verification. The Microsoft Store remains the official Windows channel, and the macOS application and DMG are now signed with Apple Developer ID and notarized.</li>
   <li><span class="task-todo" aria-label="todo">○</span> <strong>License lifecycle consistency and platform parity:</strong> complete activation-reuse validation and add a beta opt-in toggle in the desktop interface.</li>
   <li><span class="task-todo" aria-label="todo">○</span> <strong>Commerce production coverage, service billing, and legal operations:</strong> expand controlled live validation across payment methods, currencies, Radar review, delivery, support benefits, logs, and recovery scenarios; add structured developer plan modeling and enforcement, billing-country visibility, financial exports, electronic cancellation, and the required legal and accounting launch reviews.</li>
   <li><span class="task-todo" aria-label="todo">○</span> <strong>Interactive Web Sandbox (Phases 2 and 3) and commercial DCTL package hardening:</strong> deliver the guided desktop and test-checkout walkthrough for evaluating developers; expand native GPU compatibility across major vendors on Windows and add platform-managed content key protection for commercial packages.</li>

@@ -21,17 +21,8 @@ Use the official links in the [MCNexus repository](https://github.com/ciqueira/M
 
 ### Important notes
 
+- The official macOS build is signed with an Apple Developer ID certificate and notarized by Apple. On first launch, macOS displays only the standard confirmation prompt for applications downloaded from the internet.
 - The direct Windows installer may display a Microsoft Defender SmartScreen warning because it is not currently code-signed.
-- The macOS build is not signed with a Developer ID and is not notarized by Apple.
-- macOS may block the first launch. First, Control-click MCNexus.app, choose Open, and confirm the launch.
-- If the block continues, open System Settings > Privacy & Security and allow MCNexus to run.
-- Alternatively, if the app was downloaded from an official and trusted source, run the following command in Terminal:
-
-```bash
-xattr -cr /Applications/MCNexus.app
-```
-
-- Then try opening MCNexus again.
 - Do not use installers supplied by third parties.
 
 On Windows, some operations may request administrator privileges. On macOS, the system may request equivalent authorization.
