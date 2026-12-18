@@ -43,6 +43,8 @@
 	<string>$(MCNEXUS_PRODUCTION_BASE_URL)</string>
 	<key>MCNexusStagingBaseURL</key>
 	<string>$(MCNEXUS_STAGING_BASE_URL)</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>MCNexus needs permission to run administrative scripts to install and update OpenFX plugins.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string></string>
 </dict>

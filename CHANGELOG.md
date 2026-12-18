@@ -4,6 +4,21 @@ All notable changes to the **MCNexus** client applications for macOS and Windows
 
 ---
 
+## [0.8.0] - 2026-12-18
+
+### Added
+- **Early Offline Window Warnings & Native Notifications (macOS & Windows):** Evaluates each license's offline validity window locally with zero extra network traffic, sending native macOS and Windows notifications before expiration (and once upon expiration) without repeating alerts for the same cycle. Checks run locally even when minimized to the menu bar or system tray, reset automatically after renewal, and open MCNexus with a single click.
+- **Inline Offline Window Indicators (macOS & Windows):** Displays remaining offline time and expiration status directly on license cards, in the status summary beside activations, and on the current version row.
+
+### Changed
+- **macOS 14.6 (Sonoma) & Windows 10/11 Compatibility (macOS & Windows):** Expanded macOS support to macOS 14.6 (Sonoma) and aligned Windows 10 (version 2004+) and Windows 11 native notification support across both Microsoft Store and direct installer builds, while keeping the menu bar and system tray focused on NexControl.
+
+### Security
+- **Apple Developer ID Signing, Hardened Runtime & Notarization (macOS):** Official macOS Universal (`arm64` & `x86_64`) app and DMG releases are now signed with an Apple Developer ID certificate, built with Hardened Runtime across the application and all embedded libraries, and notarized by Apple with stapled tickets so MCNexus passes Gatekeeper cleanly, including on offline machines.
+- **Private Notification State & Automatic Cleanup (macOS & Windows):** Stores local notification history using non-reversible derived identifiers rather than plaintext license keys, and automatically clears stored history and pending alerts when a license is renewed, deactivated, or removed.
+
+---
+
 ## [0.7.16] - 2026-12-05
 
 ### Security

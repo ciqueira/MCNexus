@@ -14,6 +14,7 @@ SCHEME="${SCHEME:-MCAppsTools}"
 CONFIGURATION="${CONFIGURATION:-Release}"
 APP_NAME="${APP_NAME:-MCNexus}"
 VERSION_FILE="${VERSION_FILE:-$PROJECT_ROOT/MCAppsTools/VERSION}"
+ENTITLEMENTS="${ENTITLEMENTS:-$PROJECT_ROOT/MCAppsTools/MCAppsTools.entitlements}"
 LEX_DYLIB="${LEX_DYLIB:-$MACOS_ROOT/Lex/libLexActivator.dylib}"
 PRIVATE_XCCONFIG="${PRIVATE_XCCONFIG:-$MACOS_ROOT/PrivateBuild.xcconfig}"
 BUILD_ROOT="${BUILD_ROOT:-${TMPDIR:-/tmp}/MCNexus-dmg-build}"
@@ -21,6 +22,12 @@ DERIVED_DATA="$BUILD_ROOT/DerivedData"
 STAGING_DIR="$BUILD_ROOT/staging"
 OUTPUT_DIR="${OUTPUT_DIR:-$PROJECT_ROOT/dist}"
 SWIFT_OPTIMIZATION_LEVEL="${SWIFT_OPTIMIZATION_LEVEL:--Onone}"
+
+# Release signing & notarization defaults (explicit ALLOW_ADHOC=1 required to bypass)
+ALLOW_ADHOC="${ALLOW_ADHOC:-0}"
+SIGN_IDENTITY="${SIGN_IDENTITY:-Developer ID Application: Magno Dias Ciqueira (HCA362SZ43)}"
+EXPECTED_TEAM_ID="${EXPECTED_TEAM_ID:-$(printf '%s' "$SIGN_IDENTITY" | sed -n 's/.*(\([A-Z0-9]\{10\}\)).*/\1/p')}"
+NOTARY_PROFILE="${NOTARY_PROFILE:-mcnexus-notary}"
 
 if [ ! -d "$PROJECT_ROOT/MCAppsTools.xcodeproj" ]; then
     echo "error: MCAppsTools project was not found at $PROJECT_ROOT/MCAppsTools.xcodeproj" >&2
@@ -37,6 +44,32 @@ VERSION="$(tr -d '[:space:]' < "$VERSION_FILE" | sed 's/^v//')"
 if [ -z "$VERSION" ]; then
     echo "error: VERSION file is empty" >&2
     exit 1
+fi
+
+# Configure notarization auth and fail fast before compiling
+NOTARY_AUTH_ARGS=()
+if [ "$ALLOW_ADHOC" != "1" ]; then
+    if [ ! -f "$ENTITLEMENTS" ]; then
+        echo "error: entitlements file not found at $ENTITLEMENTS" >&2
+        exit 1
+    fi
+    plutil -lint "$ENTITLEMENTS" >/dev/null
+
+    if ! security find-identity -v -p codesigning | grep -F "$SIGN_IDENTITY" >/dev/null 2>&1; then
+        echo "error: signing identity not found in Keychain: $SIGN_IDENTITY" >&2
+        echo "Install the Developer ID Application certificate or set ALLOW_ADHOC=1 for a local unsigned test build." >&2
+        exit 1
+    fi
+
+    if [ -n "${NOTARY_KEY_PATH:-}" ] && [ -n "${NOTARY_KEY_ID:-}" ] && [ -n "${NOTARY_ISSUER_ID:-}" ]; then
+        if [ ! -f "$NOTARY_KEY_PATH" ]; then
+            echo "error: NOTARY_KEY_PATH not found at $NOTARY_KEY_PATH" >&2
+            exit 1
+        fi
+        NOTARY_AUTH_ARGS=(--key "$NOTARY_KEY_PATH" --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER_ID")
+    else
+        NOTARY_AUTH_ARGS=(--keychain-profile "$NOTARY_PROFILE")
+    fi
 fi
 
 if [ ! -f "$LEX_DYLIB" ]; then
@@ -63,14 +96,6 @@ if [ ! -f "$PROJECT_LEX_ROOT/libLexActivator.dylib" ]; then
     exit 1
 fi
 
-# Same pattern as Lex, one line down (Fase 5, §7.5): NEXKEY_LIB points at a
-# FLAT directory holding libnexkeyruntime.a alongside nexkeyruntime.h/.hpp —
-# matching MCManager/macOS/NexKey/'s own layout, not the include/nexkeyruntime/
-# nesting `cmake --install` produces. The Xcode project's search paths
-# (project.pbxproj: HEADER/LIBRARY_SEARCH_PATHS = $(PROJECT_DIR)/../NexKey)
-# expect everything in that one folder together; a caller building from a
-# fresh `cmake --install` output has to flatten it into a staging dir first
-# and point NEXKEY_LIB there.
 NEXKEY_LIB="${NEXKEY_LIB:-$MACOS_ROOT/NexKey/libnexkeyruntime.a}"
 
 if [ ! -f "$NEXKEY_LIB" ]; then
@@ -123,12 +148,6 @@ XCODEBUILD_ARGS=(
 )
 XCODEBUILD_SETTINGS=()
 
-# When the xcconfig is present it carries every required setting, so
-# XCODEBUILD_SETTINGS stays EMPTY — and /bin/bash on macOS is 3.2, where
-# "${arr[@]}" on an empty array trips `set -u` with "unbound variable"
-# rather than expanding to nothing. Hence the ${arr[@]+"${arr[@]}"} guard at
-# the xcodebuild call below. CI never hit this: with no xcconfig in the
-# checkout, the else branch always fills the array.
 if [ -f "$PRIVATE_XCCONFIG" ]; then
     XCODEBUILD_ARGS+=(-xcconfig "$PRIVATE_XCCONFIG")
 else
@@ -141,6 +160,40 @@ else
         XCODEBUILD_SETTINGS+=("$required_setting=${!required_setting}")
     done
 fi
+
+notary_submit() {
+    local artifact="$1"
+    local json status sub_id
+
+    echo "Submitting $(basename "$artifact") to Apple notarization service..."
+    json="$(xcrun notarytool submit "$artifact" "${NOTARY_AUTH_ARGS[@]}" --wait --output-format json)"
+    status="$(printf '%s' "$json" | plutil -extract status raw - 2>/dev/null || echo "Unknown")"
+    sub_id="$(printf '%s' "$json" | plutil -extract id raw - 2>/dev/null || true)"
+
+    if [ "$status" != "Accepted" ]; then
+        echo "error: notarization failed for $artifact (status=$status, id=${sub_id:-unknown})" >&2
+        if [ -n "$sub_id" ]; then
+            echo "--- notarytool log ($sub_id) ---" >&2
+            xcrun notarytool log "$sub_id" "${NOTARY_AUTH_ARGS[@]}" >&2 || true
+        fi
+        exit 1
+    fi
+    echo "Notarization accepted ($sub_id)."
+}
+
+check_team_id() {
+    local target="$1"
+    local actual_team
+
+    if [ -z "$EXPECTED_TEAM_ID" ]; then
+        return 0
+    fi
+    actual_team="$(codesign -dv --verbose=4 "$target" 2>&1 | awk -F= '/^TeamIdentifier=/{print $2; exit}')"
+    if [ "$actual_team" != "$EXPECTED_TEAM_ID" ]; then
+        echo "error: TeamIdentifier mismatch on $target (expected $EXPECTED_TEAM_ID, got ${actual_team:-none})" >&2
+        exit 1
+    fi
+}
 
 rm -rf "$BUILD_ROOT"
 mkdir -p "$STAGING_DIR" "$OUTPUT_DIR"
@@ -165,42 +218,111 @@ if [ ! -d "$APP_PATH" ]; then
     exit 1
 fi
 
-# The mounted DMG holds exactly two items: the app and the drop target for
-# it. Distribution/README.txt and README-EN.txt used to sit beside them and
-# no longer ship — the unsigned/un-notarized warning they carried is already
-# in every GitHub release's "Installation notice", which is where people
-# come from anyway. The files stay in Distribution/ as the source for that
-# text; nothing else reads them.
-cp -R "$APP_PATH" "$STAGING_DIR/"
+STAGED_APP="$STAGING_DIR/$APP_NAME.app"
+MAIN_BIN="$STAGED_APP/Contents/MacOS/$APP_NAME"
+
+ditto "$APP_PATH" "$STAGED_APP"
+xattr -cr "$STAGED_APP"
 ln -s /Applications "$STAGING_DIR/Applications"
 
-codesign --force --deep --sign - "$STAGING_DIR/$APP_NAME.app"
-codesign --verify --deep --strict --verbose=2 "$STAGING_DIR/$APP_NAME.app"
+# Verify Universal architecture and required Info.plist privacy key
+ARCH_INFO="$(lipo -info "$MAIN_BIN")"
+case "$ARCH_INFO" in
+    *"arm64"*"x86_64"*|*"x86_64"*"arm64"*) ;;
+    *)
+        echo "error: expected Universal binary (arm64 + x86_64), got: $ARCH_INFO" >&2
+        exit 1
+        ;;
+esac
 
-DMG_BASENAME="${APP_NAME}-${VERSION}"
-TMP_DMG="$OUTPUT_DIR/${DMG_BASENAME}.tmp.dmg"
-FINAL_DMG="$OUTPUT_DIR/${DMG_BASENAME}.dmg"
-FALLBACK_ZIP="$OUTPUT_DIR/${DMG_BASENAME}.zip"
-
-rm -f "$TMP_DMG" "$FINAL_DMG" "$FALLBACK_ZIP"
-
-if hdiutil create \
-    -volname "$APP_NAME $VERSION" \
-    -srcfolder "$STAGING_DIR" \
-    -format UDZO \
-    -imagekey zlib-level=9 \
-    "$FINAL_DMG"; then
-    echo "Created $FINAL_DMG"
-elif hdiutil makehybrid \
-    -hfs \
-    -hfs-volume-name "$APP_NAME $VERSION" \
-    -o "$FINAL_DMG" \
-    "$STAGING_DIR"; then
-    echo "Created $FINAL_DMG"
-else
-    echo "warning: hdiutil could not create a DMG; creating ZIP fallback." >&2
-    ditto -c -k --keepParent "$STAGING_DIR" "$FALLBACK_ZIP"
-    echo "Created $FALLBACK_ZIP"
+if ! plutil -extract NSAppleEventsUsageDescription raw "$STAGED_APP/Contents/Info.plist" >/dev/null 2>&1; then
+    echo "error: NSAppleEventsUsageDescription missing from $STAGED_APP/Contents/Info.plist" >&2
+    exit 1
 fi
 
-echo "Note: this build is ad-hoc signed, not Developer ID signed, and not notarized."
+DMG_BASENAME="${APP_NAME}-${VERSION}"
+FINAL_DMG="$OUTPUT_DIR/${DMG_BASENAME}.dmg"
+APP_NOTARY_ZIP="$BUILD_ROOT/${DMG_BASENAME}-app-notary.zip"
+
+if [ "$ALLOW_ADHOC" = "1" ]; then
+    echo "warning: ALLOW_ADHOC=1 set; producing unsigned/ad-hoc build (NOT for release)." >&2
+    codesign --force --deep --sign - "$STAGED_APP"
+    codesign --verify --deep --strict --verbose=2 "$STAGED_APP"
+else
+    # 1) Sign nested Mach-O binaries inside-out (dylibs, helpers, plugins)
+    while IFS= read -r -d '' bin; do
+        if [ "$bin" = "$MAIN_BIN" ]; then
+            continue
+        fi
+        if file -b "$bin" | grep -F "Mach-O" >/dev/null 2>&1; then
+            codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$bin"
+            check_team_id "$bin"
+        fi
+    done < <(find "$STAGED_APP/Contents" -type f -print0)
+
+    # 2) Sign main app bundle with Hardened Runtime and production entitlements
+    codesign --force --options runtime --timestamp \
+        --entitlements "$ENTITLEMENTS" \
+        --sign "$SIGN_IDENTITY" \
+        "$STAGED_APP"
+
+    codesign --verify --deep --strict --verbose=2 "$STAGED_APP"
+    check_team_id "$STAGED_APP"
+
+    # Guard against accidental debug entitlement
+    EMBEDDED_ENTITLEMENTS="$(codesign -d --entitlements - --xml "$STAGED_APP" 2>/dev/null || true)"
+    case "$EMBEDDED_ENTITLEMENTS" in
+        *"com.apple.security.get-task-allow"*)
+            echo "error: $STAGED_APP contains com.apple.security.get-task-allow; refusing to notarize." >&2
+            exit 1
+            ;;
+    esac
+
+    # 3) Notarize and staple the .app BEFORE packing the DMG (offline-ready app ticket)
+    rm -f "$APP_NOTARY_ZIP"
+    ditto -c -k --keepParent "$STAGED_APP" "$APP_NOTARY_ZIP"
+    notary_submit "$APP_NOTARY_ZIP"
+
+    xcrun stapler staple "$STAGED_APP"
+    xcrun stapler validate "$STAGED_APP"
+    spctl -a -t exec -vv "$STAGED_APP"
+fi
+
+# 4) Build the DMG (retry on transient macOS hdiutil "Resource busy")
+DMG_CREATED=0
+for attempt in 1 2 3; do
+    rm -f "$FINAL_DMG"
+    if hdiutil create \
+        -volname "$APP_NAME $VERSION" \
+        -srcfolder "$STAGING_DIR" \
+        -format UDZO \
+        -imagekey zlib-level=9 \
+        "$FINAL_DMG"; then
+        DMG_CREATED=1
+        break
+    fi
+    echo "warning: hdiutil create failed (attempt $attempt/3); retrying in 5s..." >&2
+    sleep 5
+done
+
+if [ "$DMG_CREATED" -ne 1 ]; then
+    echo "error: hdiutil could not create DMG at $FINAL_DMG" >&2
+    exit 1
+fi
+
+if [ "$ALLOW_ADHOC" = "1" ]; then
+    echo "Created ad-hoc DMG: $FINAL_DMG"
+    exit 0
+fi
+
+# 5) Sign, notarize, staple, and validate the DMG
+codesign --force --timestamp --sign "$SIGN_IDENTITY" "$FINAL_DMG"
+codesign --verify --strict --verbose=2 "$FINAL_DMG"
+
+notary_submit "$FINAL_DMG"
+
+xcrun stapler staple "$FINAL_DMG"
+xcrun stapler validate "$FINAL_DMG"
+spctl -a -t open --context context:primary-signature -vv "$FINAL_DMG"
+
+echo "Release DMG signed, notarized, stapled, and Gatekeeper-verified: $FINAL_DMG"
