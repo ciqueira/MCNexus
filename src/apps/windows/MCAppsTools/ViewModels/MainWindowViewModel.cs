@@ -2585,24 +2585,35 @@ namespace MCAppsTools
                             force: true,
                             timeout: TimeSpan.FromSeconds(7),
                             cancellationToken: sdkTimeoutCts.Token);
-                        if (retryStatus is SdkLicenseStatus.Active or SdkLicenseStatus.GenuineGracePeriod)
-                        {
-                            l.IsOfflineGraceExpired = false;
-                            sdkRenewedAny = true;
-                        }
                         var sdkInfo = await entry.Provider.GetLicenseInfoAsync(l.ProductId, l.DisplayKey, l.Variant, l.PluginName);
-                        if (sdkInfo != null)
+                        await RunOnDispatcherAsync(() =>
                         {
-                            if (!string.IsNullOrEmpty(sdkInfo.ActivationUsage) && l.ActivationUsage != sdkInfo.ActivationUsage)
+                            if (!Licenses.Contains(l))
                             {
-                                l.ActivationUsage = sdkInfo.ActivationUsage;
+                                return Task.CompletedTask;
                             }
-                            if (sdkInfo.Edition.HasValue && l.Edition != sdkInfo.Edition.Value)
+
+                            if (retryStatus is SdkLicenseStatus.Active or SdkLicenseStatus.GenuineGracePeriod)
                             {
-                                l.Edition = sdkInfo.Edition.Value;
+                                l.IsOfflineGraceExpired = false;
+                                sdkRenewedAny = true;
                             }
-                            l.ApplyOfflineWindow(sdkInfo.OfflineSyncAfter, sdkInfo.OfflineValidUntil, sdkInfo.OfflineIssuedAt);
-                        }
+
+                            if (sdkInfo != null)
+                            {
+                                if (!string.IsNullOrEmpty(sdkInfo.ActivationUsage) && l.ActivationUsage != sdkInfo.ActivationUsage)
+                                {
+                                    l.ActivationUsage = sdkInfo.ActivationUsage;
+                                }
+                                if (sdkInfo.Edition.HasValue && l.Edition != sdkInfo.Edition.Value)
+                                {
+                                    l.Edition = sdkInfo.Edition.Value;
+                                }
+                                l.ApplyOfflineWindow(sdkInfo.OfflineSyncAfter, sdkInfo.OfflineValidUntil, sdkInfo.OfflineIssuedAt);
+                            }
+
+                            return Task.CompletedTask;
+                        });
                     }));
                 }
 

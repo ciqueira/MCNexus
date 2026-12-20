@@ -432,6 +432,11 @@ namespace MCAppsTools
             OnPropertyChanged(nameof(OfflineWindowInlineVisibility));
             OnPropertyChanged(nameof(IsEffectivelyOfflineExpired));
             OnPropertyChanged(nameof(OfflineGraceExpiredVisibility));
+            OnPropertyChanged(nameof(StatusTitle));
+            OnPropertyChanged(nameof(StatusMessage));
+            OnPropertyChanged(nameof(StatusIcon));
+            OnPropertyChanged(nameof(StatusBrush));
+            OnPropertyChanged(nameof(StatusBadgeBackground));
             RebuildActionItems();
         }
 
@@ -728,7 +733,7 @@ namespace MCAppsTools
         {
             get
             {
-                if (IsEffectivelyOfflineExpired) return Brushes.StatusWarning;
+                if (IsEffectivelyOfflineExpired) return Brushes.StatusError;
                 return LifecycleState switch
                 {
                     PluginLifecycleState.Active => IsPluginMissing ? Brushes.StatusWarning : Brushes.StatusActive,
@@ -915,7 +920,7 @@ namespace MCAppsTools
                 ActionItems.Add(LicenseActionItem.Primary(
                     "Retry Sync",
                     LicenseActionKind.RetrySync,
-                    Brushes.StatusWarning));
+                    Brushes.StatusInfo));
             }
             else if (LifecycleState == PluginLifecycleState.UpdateAvailable && HasInstalledPlugin)
             {

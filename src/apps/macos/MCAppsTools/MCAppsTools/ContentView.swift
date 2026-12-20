@@ -1934,7 +1934,7 @@ struct ContentView: View {
 
     private func statusColor(for license: PluginLicenseItem) -> Color {
         if isEffectivelyOfflineExpired(license) {
-            return Color(red: 0.98, green: 0.72, blue: 0.28)
+            return Color(red: 0.95, green: 0.43, blue: 0.40)
         }
 
         if license.isPluginMissing {
