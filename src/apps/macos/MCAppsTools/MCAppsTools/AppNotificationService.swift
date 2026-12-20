@@ -139,6 +139,7 @@ final class AppNotificationService: NSObject, UNUserNotificationCenterDelegate {
     private var didRequestAuthorization = false
     private var authorizationTask: Task<Bool, Never>?
     private var inFlightIdentifiers: Set<String> = []
+    private var generationByLicense: [String: UInt64] = [:]
 
     var openMainWindowHandler: (@MainActor () -> Void)?
 
@@ -174,13 +175,9 @@ final class AppNotificationService: NSObject, UNUserNotificationCenterDelegate {
     ) {
         if status == .normal {
             if let validUntil = offlineValidUntil, validUntil > 0 {
-                // Clear delivered notifications before stageToNotify clears the previous validUntil from the ledger.
+                generationByLicense[licenseIdentifier, default: 0] += 1
                 clearDeliveredNotifications(for: licenseIdentifier, validUntil: validUntil)
-                _ = ledger.stageToNotify(
-                    for: licenseIdentifier,
-                    offlineValidUntil: validUntil,
-                    status: .normal
-                )
+                ledger.clearState(for: licenseIdentifier)
             }
             return
         }
@@ -231,16 +228,21 @@ final class AppNotificationService: NSObject, UNUserNotificationCenterDelegate {
         )
         guard !inFlightIdentifiers.contains(identifier) else { return }
         inFlightIdentifiers.insert(identifier)
+        let expectedGeneration = generationByLicense[licenseIdentifier, default: 0]
 
         Task { @MainActor [weak self] in
             guard let self else { return }
             defer { self.inFlightIdentifiers.remove(identifier) }
 
             _ = await self.authorizationTask?.value
+            guard self.generationByLicense[licenseIdentifier, default: 0] == expectedGeneration else {
+                return
+            }
 
             let center = UNUserNotificationCenter.current()
             let settings = await center.notificationSettings()
-            guard settings.authorizationStatus == .authorized
+            guard self.generationByLicense[licenseIdentifier, default: 0] == expectedGeneration,
+                  settings.authorizationStatus == .authorized
                     || settings.authorizationStatus == .provisional else {
                 return
             }
@@ -248,6 +250,11 @@ final class AppNotificationService: NSObject, UNUserNotificationCenterDelegate {
             let request = UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
             do {
                 try await center.add(request)
+                guard self.generationByLicense[licenseIdentifier, default: 0] == expectedGeneration else {
+                    center.removeDeliveredNotifications(withIdentifiers: [identifier])
+                    center.removePendingNotificationRequests(withIdentifiers: [identifier])
+                    return
+                }
                 self.ledger.markNotified(
                     for: licenseIdentifier,
                     offlineValidUntil: effectiveValidUntil,
@@ -260,6 +267,7 @@ final class AppNotificationService: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func removeLicense(licenseIdentifier: String) {
+        generationByLicense[licenseIdentifier, default: 0] += 1
         let recorded = ledger.recordedValidUntil(for: licenseIdentifier)
         ledger.clearState(for: licenseIdentifier)
         clearDeliveredNotifications(for: licenseIdentifier, validUntil: recorded)
@@ -290,6 +298,29 @@ final class AppNotificationService: NSObject, UNUserNotificationCenterDelegate {
         let center = UNUserNotificationCenter.current()
         center.removeDeliveredNotifications(withIdentifiers: identifiers)
         center.removePendingNotificationRequests(withIdentifiers: identifiers)
+
+        let prefix = "\(NotificationKind.offlineGraceWarning.rawValue).\(licenseIdentifier)."
+        let expectedGeneration = generationByLicense[licenseIdentifier, default: 0]
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let delivered = await center.deliveredNotifications()
+            let matchingDelivered = delivered
+                .map { $0.request.identifier }
+                .filter { $0.hasPrefix(prefix) }
+            if !matchingDelivered.isEmpty,
+               self.generationByLicense[licenseIdentifier, default: 0] == expectedGeneration {
+                center.removeDeliveredNotifications(withIdentifiers: matchingDelivered)
+            }
+
+            let pending = await center.pendingNotificationRequests()
+            let matchingPending = pending
+                .map { $0.identifier }
+                .filter { $0.hasPrefix(prefix) }
+            if !matchingPending.isEmpty,
+               self.generationByLicense[licenseIdentifier, default: 0] == expectedGeneration {
+                center.removePendingNotificationRequests(withIdentifiers: matchingPending)
+            }
+        }
     }
 
     private func notificationIdentifier(

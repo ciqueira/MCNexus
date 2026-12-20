@@ -665,10 +665,16 @@ struct ContentView: View {
         .task {
             loadCachedLicensesFromStorage()
             await reconcileLocalLicenseState()
-            await refreshLicensesFromSDKSilently()
+            let isOnlineAtBoot = networkMonitor.isConnected
+            await refreshLicensesFromSDKSilently(suppressNotifications: isOnlineAtBoot)
             lastSuccessfulLicenseSyncDate = Self.sessionLastSuccessfulSyncDate
-            if networkMonitor.isConnected {
+            if isOnlineAtBoot {
                 await workflowCoordinator.warmUpBackend()
+                let resynced = await workflowCoordinator.resyncDueNexKeyLicenses(activeLicenses, force: false, timeout: 5.0)
+                if resynced != activeLicenses {
+                    activeLicenses = resynced
+                }
+                await refreshLicensesFromSDKSilently()
                 await workflowCoordinator.ensurePollerAndSyncIfDue(activeLicenses)
 
                 let shouldSync: Bool
@@ -742,10 +748,11 @@ struct ContentView: View {
                 stopNetworkRefreshTimers()
             } else {
                 networkDebounceTask = Task {
-                    try? await Task.sleep(for: .seconds(10))
+                    try? await Task.sleep(for: .seconds(3))
                     guard !Task.isCancelled else { return }
                     networkDebounceTask = nil
                     resumeBackgroundRefreshTimersIfVisible()
+                    await refreshLicensesFromSDKSilently()
                 }
             }
         }
@@ -1403,7 +1410,10 @@ struct ContentView: View {
                         HStack(spacing: 14) {
                             if isEffectivelyOfflineExpired(license) {
                                 Button {
-                                    startBackgroundLicenseRefresh(force: true)
+                                    Task {
+                                        await workflowCoordinator.clearRateLimitCooldown()
+                                        startBackgroundLicenseRefresh(force: true)
+                                    }
                                 } label: {
                                     Text("Retry Sync")
                                         .fontWeight(.semibold)
@@ -1593,38 +1603,14 @@ struct ContentView: View {
             }
 
             if license.lifecycleState != .deactivating {
-                HStack(alignment: .top, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Activations")
-                            .font(.custom("Proxima Nova", size: 12))
-                            .foregroundStyle(.white.opacity(0.5))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Activations")
+                        .font(.custom("Proxima Nova", size: 12))
+                        .foregroundStyle(.white.opacity(0.5))
 
-                        Text(license.activationUsage)
-                            .font(.custom("Proxima Nova", size: 13).weight(.medium))
-                            .foregroundStyle(.white.opacity(0.92))
-                    }
-
-                    let windowStatus = license.offlineWindowStatus(at: offlineClockNow)
-                    if windowStatus != .normal {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Offline window")
-                                .font(.custom("Proxima Nova", size: 12))
-                                .foregroundStyle(.white.opacity(0.5))
-
-                            switch windowStatus {
-                            case .expiringSoon(let remaining):
-                                Text(OfflineWindowStatusEvaluator.compactRemainingText(remaining: remaining))
-                                    .font(.custom("Proxima Nova", size: 13).weight(.semibold))
-                                    .foregroundStyle(Color(red: 0.98, green: 0.72, blue: 0.28))
-                            case .expired:
-                                Text("Expired")
-                                    .font(.custom("Proxima Nova", size: 13).weight(.semibold))
-                                    .foregroundStyle(Color(red: 0.95, green: 0.43, blue: 0.40))
-                            case .normal:
-                                EmptyView()
-                            }
-                        }
-                    }
+                    Text(license.activationUsage)
+                        .font(.custom("Proxima Nova", size: 13).weight(.medium))
+                        .foregroundStyle(.white.opacity(0.92))
                 }
                 .padding(.top, 6)
             }
@@ -2998,7 +2984,9 @@ struct ContentView: View {
                     return await coordinator.refreshLicenses(
                         cachedSnapshot,
                         allowsBackendSync: true,
-                        includeReleasesCheck: false
+                        includeReleasesCheck: false,
+                        forceSDKSync: true,
+                        sdkSyncTimeout: 7.0
                     )
                 }
                 group.addTask {
@@ -3015,15 +3003,28 @@ struct ContentView: View {
                 switch refreshResult {
                 case .success(let licenses):
                     refreshed = licenses
-                    licenseSyncState = .synced
-                    lastSuccessfulLicenseSyncDate = Date()
-                    Self.sessionLastSuccessfulSyncDate = Date()
-                    licenseRetryCooldownRemaining = 0
-                    clearTransientErrors()
+                    let stillExpired = licenses.contains { isEffectivelyOfflineExpired($0) }
+                    if stillExpired {
+                        licenseSyncState = .failed
+                        licenseSyncNotice = BackendFallbackNotice(
+                            userMessage: "Could not refresh offline license window. Please try again.",
+                            supportCode: nil,
+                            canRetry: true,
+                            preservesCachedData: true
+                        )
+                        licenseRetryCooldownRemaining = 0
+                    } else {
+                        licenseSyncState = .synced
+                        lastSuccessfulLicenseSyncDate = Date()
+                        Self.sessionLastSuccessfulSyncDate = Date()
+                        licenseRetryCooldownRemaining = 0
+                        clearTransientErrors()
+                    }
                 case .fallback(let licenses, let notice):
                     refreshed = licenses
                     licenseSyncState = .failed
                     licenseSyncNotice = notice
+                    licenseRetryCooldownRemaining = 0
                 }
             } else {
                 refreshed = cachedSnapshot
@@ -3095,7 +3096,7 @@ struct ContentView: View {
         }
     }
 
-    private func refreshLicensesFromSDKSilently() async {
+    private func refreshLicensesFromSDKSilently(suppressNotifications: Bool = false) async {
         let initial = activeLicenses
         guard !initial.isEmpty else { return }
         if isActivatingNewLicense || !installationStepStatuses.isEmpty { return }
@@ -3112,7 +3113,9 @@ struct ContentView: View {
 
         offlineClockNow = Date().timeIntervalSince1970
         guard !changedKeys.isEmpty else {
-            evaluateOfflineWindowNotifications(for: activeLicenses)
+            if !suppressNotifications {
+                evaluateOfflineWindowNotifications(for: activeLicenses)
+            }
             return
         }
 
@@ -3135,7 +3138,9 @@ struct ContentView: View {
             current: activeLicenses
         )
         saveLicenses()
-        evaluateOfflineWindowNotifications(for: activeLicenses)
+        if !suppressNotifications {
+            evaluateOfflineWindowNotifications(for: activeLicenses)
+        }
 
         if !newUpgrades.isEmpty {
             upgradedLicenseIDs = newUpgrades
@@ -3311,6 +3316,7 @@ struct ContentView: View {
                 finalLicense.offlineSyncAfter = currentLicense.offlineSyncAfter
                 finalLicense.offlineValidUntil = currentValidUntil
                 finalLicense.offlineIssuedAt = currentLicense.offlineIssuedAt
+                finalLicense.isOfflineGraceExpired = currentLicense.isOfflineGraceExpired
             }
             return finalLicense
         }

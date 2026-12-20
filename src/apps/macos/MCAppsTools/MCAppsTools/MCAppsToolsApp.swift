@@ -5,6 +5,7 @@
 //  Created by Magno Ciqueira on 28/04/2026.
 //
 
+import Combine
 import SwiftUI
 #if os(macOS)
 import AppKit
@@ -15,6 +16,10 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var activity: NSObjectProtocol?
     private var offlineMonitorTask: Task<Void, Never>?
+    private var networkCancellable: AnyCancellable?
+    private var networkReconnectTask: Task<Void, Never>?
+    private var lastKnownConnected: Bool?
+    private var lastAutoReconnectSyncDate: Date = .distantPast
     private let offlineCoordinator = LicenseWorkflowCoordinator.shared
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -34,11 +39,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         AppNotificationService.shared.configure()
         startOfflineWindowMonitor()
+        startNetworkReconnectObserver()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
         offlineMonitorTask?.cancel()
         offlineMonitorTask = nil
+        networkReconnectTask?.cancel()
+        networkReconnectTask = nil
+        networkCancellable?.cancel()
+        networkCancellable = nil
         StatusBarController.shared.uninstall()
         NexControlBridge.shared.stop()
         if let act = activity {
@@ -75,12 +85,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func evaluateOfflineWindowsInBackground() async {
+    private func startNetworkReconnectObserver() {
+        lastKnownConnected = NetworkReachabilityService.shared.isConnected
+        networkCancellable = NetworkReachabilityService.shared.$isConnected
+            .receive(on: RunLoop.main)
+            .sink { [weak self] isConnected in
+                guard let self else { return }
+                let wasConnected = self.lastKnownConnected ?? isConnected
+                self.lastKnownConnected = isConnected
+
+                self.networkReconnectTask?.cancel()
+                self.networkReconnectTask = nil
+
+                guard !wasConnected && isConnected else { return }
+
+                self.networkReconnectTask = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(3))
+                    guard !Task.isCancelled, let self else { return }
+                    self.networkReconnectTask = nil
+
+                    let now = Date()
+                    guard now.timeIntervalSince(self.lastAutoReconnectSyncDate) >= 30 else { return }
+                    self.lastAutoReconnectSyncDate = now
+
+                    await self.evaluateOfflineWindowsInBackground(resyncIfOnline: true)
+                }
+            }
+    }
+
+    private func evaluateOfflineWindowsInBackground(resyncIfOnline: Bool = false) async {
         guard let cached = try? offlineCoordinator.loadCachedLicenses(), !cached.isEmpty else {
             return
         }
         let reconciled = await offlineCoordinator.reconcileLocalLicenseState(cached)
-        let (refreshed, _) = await offlineCoordinator.refreshFromSDKOnly(reconciled)
+        let (sdkRefreshed, _) = await offlineCoordinator.refreshFromSDKOnly(reconciled)
+        let refreshed: [PluginLicenseItem]
+        if resyncIfOnline && NetworkReachabilityService.shared.isConnected {
+            refreshed = await offlineCoordinator.resyncDueNexKeyLicenses(sdkRefreshed, force: false, timeout: 5.0)
+        } else {
+            refreshed = sdkRefreshed
+        }
 
         let hasActiveLicense = refreshed.contains {
             $0.lifecycleState == .active || $0.lifecycleState == .updateAvailable

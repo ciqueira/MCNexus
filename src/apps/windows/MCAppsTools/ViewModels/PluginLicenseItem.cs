@@ -354,7 +354,10 @@ namespace MCAppsTools
             }
         }
 
-        public Visibility OfflineGraceExpiredVisibility => IsOfflineGraceExpired ? Visibility.Visible : Visibility.Collapsed;
+        public bool IsEffectivelyOfflineExpired =>
+            IsOfflineGraceExpired || OfflineWindowStatus.Kind == OfflineWindowStatusKind.Expired;
+
+        public Visibility OfflineGraceExpiredVisibility => IsEffectivelyOfflineExpired ? Visibility.Visible : Visibility.Collapsed;
 
         public long? OfflineSyncAfter
         {
@@ -424,12 +427,12 @@ namespace MCAppsTools
             OnPropertyChanged(nameof(CardOfflineBadgeBrush));
             OnPropertyChanged(nameof(CardOfflineBadgeVisibility));
             OnPropertyChanged(nameof(AvailableVersionVisibility));
-            OnPropertyChanged(nameof(OfflineWindowValueText));
-            OnPropertyChanged(nameof(OfflineWindowValueBrush));
-            OnPropertyChanged(nameof(OfflineWindowColumnVisibility));
             OnPropertyChanged(nameof(OfflineWindowInlineText));
             OnPropertyChanged(nameof(OfflineWindowInlineBrush));
             OnPropertyChanged(nameof(OfflineWindowInlineVisibility));
+            OnPropertyChanged(nameof(IsEffectivelyOfflineExpired));
+            OnPropertyChanged(nameof(OfflineGraceExpiredVisibility));
+            RebuildActionItems();
         }
 
         public bool IsCredentialMissing
@@ -646,19 +649,6 @@ namespace MCAppsTools
         public Visibility CardOfflineBadgeVisibility => OfflineWindowStatus.Kind == OfflineWindowStatusKind.Normal
             ? Visibility.Collapsed
             : Visibility.Visible;
-        public string OfflineWindowValueText => OfflineWindowStatus.Kind switch
-        {
-            OfflineWindowStatusKind.ExpiringSoon => OfflineWindowStatusEvaluator.CompactRemainingText(OfflineWindowStatus.RemainingSeconds),
-            OfflineWindowStatusKind.Expired => "Expired",
-            _ => string.Empty
-        };
-        public Brush OfflineWindowValueBrush => OfflineWindowStatus.Kind == OfflineWindowStatusKind.Expired
-            ? Brushes.StatusError
-            : Brushes.StatusWarning;
-        public Visibility OfflineWindowColumnVisibility =>
-            LifecycleState != PluginLifecycleState.Deactivating && OfflineWindowStatus.Kind != OfflineWindowStatusKind.Normal
-                ? Visibility.Visible
-                : Visibility.Collapsed;
         public string OfflineWindowInlineText => OfflineWindowStatus.Kind switch
         {
             OfflineWindowStatusKind.ExpiringSoon => "- Sync soon to keep Full access",
@@ -677,7 +667,7 @@ namespace MCAppsTools
         {
             get
             {
-                if (IsOfflineGraceExpired) return "Offline Grace Expired";
+                if (IsEffectivelyOfflineExpired) return "Offline Grace Expired";
                 return LifecycleState switch
                 {
                     PluginLifecycleState.Active => IsPluginMissing ? "Plugin not installed" : "Active",
@@ -698,7 +688,7 @@ namespace MCAppsTools
         {
             get
             {
-                if (IsOfflineGraceExpired) return "Offline tolerance period expired. Connect to internet to refresh.";
+                if (IsEffectivelyOfflineExpired) return "Offline tolerance period expired. Connect to internet to refresh.";
                 return LifecycleState switch
                 {
                     PluginLifecycleState.Active => IsPluginMissing ? "Run installation again." : "Plugin installed and unlocked.",
@@ -721,7 +711,7 @@ namespace MCAppsTools
         {
             get
             {
-                if (IsOfflineGraceExpired) return "\uE7BA";
+                if (IsEffectivelyOfflineExpired) return "\uE7BA";
                 return LifecycleState switch
                 {
                     PluginLifecycleState.Active => IsPluginMissing ? "\uE7BA" : "\uE930",
@@ -738,7 +728,7 @@ namespace MCAppsTools
         {
             get
             {
-                if (IsOfflineGraceExpired) return Brushes.StatusWarning;
+                if (IsEffectivelyOfflineExpired) return Brushes.StatusWarning;
                 return LifecycleState switch
                 {
                     PluginLifecycleState.Active => IsPluginMissing ? Brushes.StatusWarning : Brushes.StatusActive,
@@ -920,7 +910,7 @@ namespace MCAppsTools
                 return;
             }
 
-            if (IsOfflineGraceExpired)
+            if (IsEffectivelyOfflineExpired)
             {
                 ActionItems.Add(LicenseActionItem.Primary(
                     "Retry Sync",

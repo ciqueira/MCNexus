@@ -320,12 +320,128 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
     }
 
     func syncActivation(product: AppProduct, key: String?, force: Bool) async -> LicenseValidationStatus {
+        await syncActivation(product: product, key: key, force: force, timeout: 10.0)
+    }
+
+    func syncActivation(product: AppProduct, key: String?, force: Bool, timeout: TimeInterval) async -> LicenseValidationStatus {
         guard productDataResolver.entry(for: product) != nil else {
             return .notActivated
         }
+        if !force {
+            return await withCheckedContinuation { continuation in
+                sdkQueue.async { [self] in
+                    continuation.resume(returning: syncActivationSync(product: product, key: key, force: false))
+                }
+            }
+        }
+
+        let start = Date()
+        let deadline = start.addingTimeInterval(max(0.5, timeout))
+
+        struct InitialSyncState {
+            let context: NexKeyHandleContext
+            let beforeSignal: Int
+            let requestResult: NexKeyRuntimeResult
+            let previousValidUntil: Int64
+            let previousLastSyncedAt: Int64
+        }
+
+        let initial: InitialSyncState? = await withCheckedContinuation { continuation in
+            sdkQueue.async { [self] in
+                guard let context = localActivationContextSync(product: product)?.context ?? context(for: product) else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                if let key = key?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty {
+                    _ = nexkeyruntime_license_set_license_key(context.handle, key)
+                }
+                var prevSnap = NexKeyRuntimeLicenseSnapshot()
+                prevSnap.struct_size = MemoryLayout<NexKeyRuntimeLicenseSnapshot>.size
+                _ = nexkeyruntime_license_get_snapshot(context.handle, &prevSnap)
+                let before = context.syncSignal.snapshot()
+                let reqResult = nexkeyruntime_license_request_sync(context.handle, 1)
+                continuation.resume(returning: InitialSyncState(
+                    context: context,
+                    beforeSignal: before,
+                    requestResult: reqResult,
+                    previousValidUntil: prevSnap.offline_valid_until,
+                    previousLastSyncedAt: prevSnap.last_synced_at
+                ))
+            }
+        }
+
+        guard let initial else { return .notActivated }
+        var observedSignal = initial.beforeSignal
+        var didRetryShort = false
+
+        if initial.requestResult == NEXKEYRUNTIME_OK {
+            while Date() < deadline && !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(50))
+                if Task.isCancelled { break }
+
+                let currentSignal = initial.context.syncSignal.snapshot()
+                if currentSignal != observedSignal {
+                    observedSignal = currentSignal
+                    let check: (done: Bool, status: NexKeyRuntimeLicenseStatus?) = await withCheckedContinuation { continuation in
+                        sdkQueue.async {
+                            var snap = NexKeyRuntimeLicenseSnapshot()
+                            snap.struct_size = MemoryLayout<NexKeyRuntimeLicenseSnapshot>.size
+                            guard nexkeyruntime_license_get_snapshot(initial.context.handle, &snap) == NEXKEYRUNTIME_OK else {
+                                continuation.resume(returning: (false, nil))
+                                return
+                            }
+                            let nowEpoch = Int64(Date().timeIntervalSince1970)
+                            let renewed = snap.last_synced_at > initial.previousLastSyncedAt
+                                || snap.offline_valid_until > initial.previousValidUntil
+                                || (snap.sync_after > 0 && nowEpoch < snap.sync_after)
+                            let terminal = snap.status == NEXKEYRUNTIME_LICENSE_SUSPENDED
+                                || snap.status == NEXKEYRUNTIME_LICENSE_REVOKED
+                                || snap.status == NEXKEYRUNTIME_LICENSE_EXPIRED
+                                || snap.status == NEXKEYRUNTIME_LICENSE_ACTIVATION_REMOVED
+                            continuation.resume(returning: (renewed || terminal, snap.status))
+                        }
+                    }
+
+                    if check.done {
+                        break
+                    }
+
+                    if !didRetryShort,
+                       Date().timeIntervalSince(start) < 2.0,
+                       check.status != NEXKEYRUNTIME_LICENSE_SERVICE_UNAVAILABLE {
+                        didRetryShort = true
+                        try? await Task.sleep(for: .seconds(1))
+                        if Task.isCancelled || Date() >= deadline { break }
+                        observedSignal = initial.context.syncSignal.snapshot()
+                        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                            sdkQueue.async {
+                                _ = nexkeyruntime_license_request_sync(initial.context.handle, 1)
+                                continuation.resume()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         return await withCheckedContinuation { continuation in
             sdkQueue.async { [self] in
-                continuation.resume(returning: syncActivationSync(product: product, key: key, force: force))
+                var snapshot = NexKeyRuntimeLicenseSnapshot()
+                snapshot.struct_size = MemoryLayout<NexKeyRuntimeLicenseSnapshot>.size
+                guard nexkeyruntime_license_get_snapshot(initial.context.handle, &snapshot) == NEXKEYRUNTIME_OK else {
+                    continuation.resume(returning: syncFailureStatus(initial.requestResult))
+                    return
+                }
+                if snapshot.max_activations > 0 {
+                    initial.context.lastActivationsUsed = snapshot.activations_used
+                    initial.context.lastMaxActivations = snapshot.max_activations
+                }
+                let status = validationStatus(for: snapshot.status)
+                if case .notActivated = status {
+                    continuation.resume(returning: syncFailureStatus(initial.requestResult))
+                } else {
+                    continuation.resume(returning: status)
+                }
             }
         }
     }
@@ -663,6 +779,7 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
                 if nexkeyruntime_license_get_snapshot(ctx.handle, &snapshot) != NEXKEYRUNTIME_OK ||
                    snapshot.status == NEXKEYRUNTIME_LICENSE_ACTIVE ||
                    snapshot.status == NEXKEYRUNTIME_LICENSE_OFFLINE_GRACE ||
+                   snapshot.status == NEXKEYRUNTIME_LICENSE_OFFLINE_GRACE_EXPIRED ||
                    snapshot.status == NEXKEYRUNTIME_LICENSE_UNKNOWN {
                     _ = nexkeyruntime_license_load_local(ctx.handle)
                 }

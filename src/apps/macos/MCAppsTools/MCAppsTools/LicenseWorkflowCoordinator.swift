@@ -436,16 +436,84 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
         return (refreshed, changedKeys)
     }
 
+    func needsRuntimeSync(_ license: PluginLicenseItem, now: TimeInterval = Date().timeIntervalSince1970) -> Bool {
+        guard license.runtime == .nexkeyRuntimeV1,
+              !license.isRevoked,
+              license.lifecycleState != .deactivating,
+              license.lifecycleState != .activating else {
+            return false
+        }
+        if license.isOfflineGraceExpired || license.offlineWindowStatus(at: now) != .normal {
+            return true
+        }
+        if let syncAfter = license.offlineSyncAfter, syncAfter > 0, now > TimeInterval(syncAfter) {
+            return true
+        }
+        return false
+    }
+
+    func resyncDueNexKeyLicenses(
+        _ licenses: [PluginLicenseItem],
+        force: Bool,
+        timeout: TimeInterval = 5.0
+    ) async -> [PluginLicenseItem] {
+        let now = Date().timeIntervalSince1970
+        let eligible = licenses.filter { needsRuntimeSync($0, now: now) }
+        guard !eligible.isEmpty else { return licenses }
+
+        await withTaskGroup(of: Void.self) { group in
+            for license in eligible {
+                guard let key = license.lastKnownLicenseKey ?? license.activatedLicenseKey,
+                      let provider = runtimeRouter.provider(for: .nexkeyRuntimeV1) else {
+                    continue
+                }
+                var product = license.resolvedProduct
+                if product.resolvedVariant == nil,
+                   let receipt = NexKeyReceiptInspector.deduceReceipt(
+                        for: license.tenantId ?? product.productID,
+                        productName: license.pluginName) {
+                    product = AppProduct(
+                        name: product.name,
+                        productID: product.productID,
+                        purchaseURL: product.purchaseURL,
+                        variant: receipt.variant
+                    )
+                }
+                group.addTask {
+                    let adopted = await provider.adoptLocalActivation(
+                        key: key,
+                        activationId: license.activationId,
+                        for: product
+                    )
+                    guard adopted else { return }
+                    if force || license.isOfflineGraceExpired {
+                        _ = await provider.syncActivation(product: product, key: key, force: true, timeout: timeout)
+                    } else {
+                        _ = await provider.ensurePollerAndSyncIfDue(key: key, activationId: license.activationId, for: product)
+                    }
+                }
+            }
+        }
+
+        let (updated, _) = await refreshFromSDKOnly(licenses)
+        return updated
+    }
+
     func refreshLicenses(
         _ currentLicenses: [PluginLicenseItem],
         allowsBackendSync: Bool = true,
-        includeReleasesCheck: Bool = true
+        includeReleasesCheck: Bool = true,
+        forceSDKSync: Bool = false,
+        sdkSyncTimeout: TimeInterval = 7.0
     ) async -> LicenseRefreshResult {
         guard !currentLicenses.isEmpty else {
             return .fallback(currentLicenses, nil)
         }
 
         var refreshed = currentLicenses
+        if forceSDKSync && allowsBackendSync {
+            refreshed = await resyncDueNexKeyLicenses(refreshed, force: true, timeout: sdkSyncTimeout)
+        }
         var sdkStatusesByKey: [String: LicenseValidationStatus] = [:]
         var backendRequests: [LicenseBackendSyncRequest] = []
 
@@ -548,7 +616,7 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
             case .success(let syncs):
                 backendSyncs = syncs
             case .failure(let error):
-                return .fallback(currentLicenses, fallbackNotice(for: error))
+                return .fallback(refreshed, fallbackNotice(for: error))
             }
         } else {
             backendSyncs = []

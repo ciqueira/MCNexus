@@ -259,8 +259,8 @@ namespace MCAppsTools
                     return;
                 }
 
-                // Debounce of 10s strictly for reconnection to allow DHCP/DNS stabilization
-                Task.Delay(10000, token).ContinueWith(t =>
+                // Debounce of 3s strictly for reconnection to allow DHCP/DNS stabilization
+                Task.Delay(3000, token).ContinueWith(t =>
                 {
                     if (t.IsCanceled)
                     {
@@ -281,6 +281,7 @@ namespace MCAppsTools
                             {
                                 vm.ResumeBackgroundTimers();
                             }
+                            _ = vm.OnNetworkReconnectedAsync();
                         }
                     });
                 }, TaskScheduler.Default);

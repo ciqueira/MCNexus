@@ -61,6 +61,8 @@ namespace MCAppsTools
         private bool _isSdkSnapshotRefreshRunning;
         private bool _pendingSdkSnapshotRefresh;
         private bool _isSyncRunning;
+        private bool _startupSdkSyncInFlight;
+        private DateTime _lastAutoReconnectSyncTime = DateTime.MinValue;
         private volatile bool _disposed;
         private bool _isInstallationInteractionLocked;
         private DateTime? _lastSuccessfulSyncDate;
@@ -366,6 +368,7 @@ namespace MCAppsTools
 
             if (_isNetworkAvailable)
             {
+                _startupSdkSyncInFlight = true;
                 try
                 {
                     _ = await _backendService.CheckHealthAsync();
@@ -912,7 +915,10 @@ namespace MCAppsTools
                 {
                     item.RefreshOfflineWindowPresentation();
                 }
-                EvaluateOfflineWindowNotifications();
+                if (!_startupSdkSyncInFlight)
+                {
+                    EvaluateOfflineWindowNotifications();
+                }
             }
             finally
             {
@@ -2435,8 +2441,27 @@ namespace MCAppsTools
             SaveLicenses();
         }
 
+        public async Task OnNetworkReconnectedAsync()
+        {
+            if (_disposed || !IsNetworkAvailable)
+            {
+                return;
+            }
+
+            var now = DateTime.UtcNow;
+            if (now - _lastAutoReconnectSyncTime < TimeSpan.FromSeconds(30))
+            {
+                return;
+            }
+            _lastAutoReconnectSyncTime = now;
+
+            await EnsurePollerAndSyncIfDueAsync();
+            await RefreshLicensesFromSdkSilentlyAsync();
+        }
+
         public void RetrySync()
         {
+            _backendService.ClearRateLimitCooldown();
             _ = SyncAllLicensesAsync(force: true, trigger: "manual-retry");
         }
 
@@ -2450,6 +2475,8 @@ namespace MCAppsTools
             _isSyncRunning = true;
             SyncState = LicenseSyncState.Syncing;
             RotateHeaderHeadline();
+            var nowEpoch = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            var sdkRenewedAny = false;
             try
             {
                 var items = new List<SyncBatchItemDto>();
@@ -2458,6 +2485,8 @@ namespace MCAppsTools
                 // enumeration stable while the UI remains free to remove a
                 // license (for example through RemoveSelectedLicense).
                 var licensesToSync = Licenses.ToList();
+                var dueNexKeyLicenses = new List<(PluginLicenseItem License, NexKeyRuntimeProvider Provider)>();
+
                 foreach (var l in licensesToSync)
                 {
                     if (l.IsCredentialMissing ||
@@ -2510,36 +2539,13 @@ namespace MCAppsTools
                                     l.PluginName);
                             }
 
-                            if (sdkCovered)
-                            {
-                                if (string.Equals(trigger, "manual-retry", StringComparison.Ordinal) && l.IsOfflineGraceExpired)
-                                {
-                                    var retryStatus = await provider.SyncActivationAsync(
-                                        l.ProductId,
-                                        l.ProductData,
-                                        l.Variant,
-                                        l.DisplayKey,
-                                        l.PluginName,
-                                        force: true);
-                                    if (retryStatus is SdkLicenseStatus.Active or SdkLicenseStatus.GenuineGracePeriod)
-                                    {
-                                        l.IsOfflineGraceExpired = false;
-                                    }
-                                }
+                            var needsSync = l.IsEffectivelyOfflineExpired
+                                || l.OfflineWindowStatus.Kind != OfflineWindowStatusKind.Normal
+                                || (l.OfflineSyncAfter.HasValue && l.OfflineSyncAfter.Value > 0 && nowEpoch > l.OfflineSyncAfter.Value);
 
-                                var sdkInfo = await provider.GetLicenseInfoAsync(l.ProductId, l.DisplayKey, l.Variant, l.PluginName);
-                                if (sdkInfo != null)
-                                {
-                                    if (!string.IsNullOrEmpty(sdkInfo.ActivationUsage) && l.ActivationUsage != sdkInfo.ActivationUsage)
-                                    {
-                                        l.ActivationUsage = sdkInfo.ActivationUsage;
-                                    }
-                                    if (sdkInfo.Edition.HasValue && l.Edition != sdkInfo.Edition.Value)
-                                    {
-                                        l.Edition = sdkInfo.Edition.Value;
-                                    }
-                                    l.ApplyOfflineWindow(sdkInfo.OfflineSyncAfter, sdkInfo.OfflineValidUntil, sdkInfo.OfflineIssuedAt);
-                                }
+                            if (sdkCovered && force && needsSync && provider is NexKeyRuntimeProvider nexKeyProvider)
+                            {
+                                dueNexKeyLicenses.Add((l, nexKeyProvider));
                             }
                         }
                     }
@@ -2562,6 +2568,42 @@ namespace MCAppsTools
                         ProductName = l.PluginName,
                         Edition = l.Edition.ToString().ToLowerInvariant()
                     });
+                }
+
+                if (dueNexKeyLicenses.Count > 0)
+                {
+                    using var sdkTimeoutCts = new CancellationTokenSource(TimeSpan.FromSeconds(7));
+                    await Task.WhenAll(dueNexKeyLicenses.Select(async entry =>
+                    {
+                        var l = entry.License;
+                        var retryStatus = await entry.Provider.SyncActivationAsync(
+                            l.ProductId,
+                            l.ProductData,
+                            l.Variant,
+                            l.DisplayKey,
+                            l.PluginName,
+                            force: true,
+                            timeout: TimeSpan.FromSeconds(7),
+                            cancellationToken: sdkTimeoutCts.Token);
+                        if (retryStatus is SdkLicenseStatus.Active or SdkLicenseStatus.GenuineGracePeriod)
+                        {
+                            l.IsOfflineGraceExpired = false;
+                            sdkRenewedAny = true;
+                        }
+                        var sdkInfo = await entry.Provider.GetLicenseInfoAsync(l.ProductId, l.DisplayKey, l.Variant, l.PluginName);
+                        if (sdkInfo != null)
+                        {
+                            if (!string.IsNullOrEmpty(sdkInfo.ActivationUsage) && l.ActivationUsage != sdkInfo.ActivationUsage)
+                            {
+                                l.ActivationUsage = sdkInfo.ActivationUsage;
+                            }
+                            if (sdkInfo.Edition.HasValue && l.Edition != sdkInfo.Edition.Value)
+                            {
+                                l.Edition = sdkInfo.Edition.Value;
+                            }
+                            l.ApplyOfflineWindow(sdkInfo.OfflineSyncAfter, sdkInfo.OfflineValidUntil, sdkInfo.OfflineIssuedAt);
+                        }
+                    }));
                 }
 
                 if (checkItems.Count == 0)
@@ -2877,11 +2919,24 @@ namespace MCAppsTools
                         ApplyReleasesToLicense(lic, checkResponse, null, null);
                     }
 
-                    SyncState = LicenseSyncState.Synced;
-                    _hasSyncNotice = false;
-                    _lastSuccessfulSyncDate = DateTime.Now;
-                    OnPropertyChanged(nameof(SyncNoticeVisibility));
-                    OnPropertyChanged(nameof(LastUpdatedText));
+                    var stillExpired = force && Licenses.Any(l => l.IsEffectivelyOfflineExpired);
+                    if (stillExpired)
+                    {
+                        SyncState = LicenseSyncState.Failed;
+                        _hasSyncNotice = true;
+                        _syncNoticeMessage = "Could not refresh offline license window. Please try again.";
+                        SupportCodeText = string.Empty;
+                        OnPropertyChanged(nameof(SyncNoticeMessage));
+                        OnPropertyChanged(nameof(SyncNoticeVisibility));
+                    }
+                    else
+                    {
+                        SyncState = LicenseSyncState.Synced;
+                        _hasSyncNotice = false;
+                        _lastSuccessfulSyncDate = DateTime.Now;
+                        OnPropertyChanged(nameof(SyncNoticeVisibility));
+                        OnPropertyChanged(nameof(LastUpdatedText));
+                    }
                     SaveLicenses();
                     foreach (var item in Licenses)
                     {
@@ -2931,9 +2986,18 @@ namespace MCAppsTools
             }
             finally
             {
+                _startupSdkSyncInFlight = false;
                 _isSyncRunning = false;
                 _ = RunOnDispatcherAsync(() =>
                 {
+                    if (sdkRenewedAny)
+                    {
+                        SaveLicenses();
+                    }
+                    foreach (var item in Licenses)
+                    {
+                        item.RefreshOfflineWindowPresentation();
+                    }
                     EvaluateOfflineWindowNotifications();
                     return Task.CompletedTask;
                 });

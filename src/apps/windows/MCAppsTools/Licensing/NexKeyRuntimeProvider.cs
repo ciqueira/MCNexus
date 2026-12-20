@@ -337,13 +337,64 @@ namespace MCAppsTools
 
         public Task<SdkLicenseStatus> SyncActivationAsync(string productId, string? productData, string? variant, string? licenseKey, string? productName, bool force)
         {
-            return RunOnQueueAsync(() =>
+            return SyncActivationAsync(productId, productData, variant, licenseKey, productName, force, TimeSpan.FromSeconds(10), CancellationToken.None);
+        }
+
+        public async Task<SdkLicenseStatus> SyncActivationAsync(
+            string productId,
+            string? productData,
+            string? variant,
+            string? licenseKey,
+            string? productName,
+            bool force,
+            TimeSpan timeout,
+            CancellationToken cancellationToken = default)
+        {
+            if (!force)
+            {
+                return await RunOnQueueAsync(() =>
+                {
+                    var context = FindLocalActivationContext(productId, variant, productName)?.Context
+                        ?? Context(productId, variant, productName);
+                    if (context is null)
+                    {
+                        return SdkLicenseStatus.NotActivated;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(licenseKey))
+                    {
+                        NexKeyRuntimeNative.nexkeyruntime_license_set_license_key(context.Handle, licenseKey.Trim());
+                    }
+
+                    var requestResult = NexKeyRuntimeNative.nexkeyruntime_license_request_sync(context.Handle, 0);
+                    var snapshot = NexKeyRuntimeLicenseSnapshot.Create();
+                    if (NexKeyRuntimeNative.nexkeyruntime_license_get_snapshot(context.Handle, ref snapshot) != NexKeyRuntimeResult.Ok)
+                    {
+                        return SyncFailureStatus(requestResult);
+                    }
+
+                    if (snapshot.max_activations > 0)
+                    {
+                        context.LastActivationsUsed = snapshot.activations_used;
+                        context.LastMaxActivations = snapshot.max_activations;
+                    }
+
+                    var status = MapStatus(snapshot.status);
+                    return status == SdkLicenseStatus.NotActivated ? SyncFailureStatus(requestResult) : status;
+                }).ConfigureAwait(false);
+            }
+
+            var start = DateTimeOffset.UtcNow;
+            var effectiveTimeout = timeout > TimeSpan.FromMilliseconds(500) ? timeout : TimeSpan.FromMilliseconds(500);
+            var deadline = start + effectiveTimeout;
+
+            var initial = await RunOnQueueAsync(() =>
             {
                 var context = FindLocalActivationContext(productId, variant, productName)?.Context
                     ?? Context(productId, variant, productName);
                 if (context is null)
                 {
-                    return SdkLicenseStatus.NotActivated;
+                    return (Context: (NexKeyHandleContext?)null, BeforeSignal: 0, RequestResult: NexKeyRuntimeResult.InvalidConfig, PrevValidUntil: 0L, PrevLastSyncedAt: 0L);
                 }
 
                 if (!string.IsNullOrWhiteSpace(licenseKey))
@@ -351,40 +402,109 @@ namespace MCAppsTools
                     NexKeyRuntimeNative.nexkeyruntime_license_set_license_key(context.Handle, licenseKey.Trim());
                 }
 
-                // When force is false, respect DaVinci Resolve renderDeferMs (passing force: 0)
-                // and do not perform synchronous sleeping on threads.
+                var prevSnap = NexKeyRuntimeLicenseSnapshot.Create();
+                NexKeyRuntimeNative.nexkeyruntime_license_get_snapshot(context.Handle, ref prevSnap);
                 var before = context.SnapshotSyncSignal();
-                var requestResult = NexKeyRuntimeNative.nexkeyruntime_license_request_sync(context.Handle, force ? 1 : 0);
+                var reqResult = NexKeyRuntimeNative.nexkeyruntime_license_request_sync(context.Handle, 1);
+                return (Context: (NexKeyHandleContext?)context, BeforeSignal: before, RequestResult: reqResult, PrevValidUntil: prevSnap.offline_valid_until, PrevLastSyncedAt: prevSnap.last_synced_at);
+            }).ConfigureAwait(false);
 
-                if (force && requestResult == NexKeyRuntimeResult.Ok)
+            if (initial.Context is null)
+            {
+                return SdkLicenseStatus.NotActivated;
+            }
+
+            var observedSignal = initial.BeforeSignal;
+            var didRetryShort = false;
+
+            if (initial.RequestResult == NexKeyRuntimeResult.Ok)
+            {
+                while (DateTimeOffset.UtcNow < deadline && !cancellationToken.IsCancellationRequested)
                 {
-                    for (var i = 0; i < 80; i++)
+                    try
                     {
-                        if (context.SnapshotSyncSignal() != before)
+                        await Task.Delay(50, cancellationToken).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        break;
+                    }
+
+                    var currentSignal = initial.Context.SnapshotSyncSignal();
+                    if (currentSignal != observedSignal)
+                    {
+                        observedSignal = currentSignal;
+                        var check = await RunOnQueueAsync(() =>
+                        {
+                            var snap = NexKeyRuntimeLicenseSnapshot.Create();
+                            if (NexKeyRuntimeNative.nexkeyruntime_license_get_snapshot(initial.Context.Handle, ref snap) != NexKeyRuntimeResult.Ok)
+                            {
+                                return (Done: false, Status: NexKeyRuntimeLicenseStatus.Unknown);
+                            }
+
+                            var nowEpoch = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                            var renewed = snap.last_synced_at > initial.PrevLastSyncedAt
+                                || snap.offline_valid_until > initial.PrevValidUntil
+                                || (snap.sync_after > 0 && nowEpoch < snap.sync_after);
+                            var terminal = snap.status is NexKeyRuntimeLicenseStatus.Suspended
+                                or NexKeyRuntimeLicenseStatus.Revoked
+                                or NexKeyRuntimeLicenseStatus.Expired
+                                or NexKeyRuntimeLicenseStatus.ActivationRemoved;
+                            return (Done: renewed || terminal, Status: snap.status);
+                        }).ConfigureAwait(false);
+
+                        if (check.Done)
                         {
                             break;
                         }
-                        Thread.Sleep(50);
+
+                        if (!didRetryShort &&
+                            (DateTimeOffset.UtcNow - start) < TimeSpan.FromSeconds(2) &&
+                            check.Status != NexKeyRuntimeLicenseStatus.ServiceUnavailable)
+                        {
+                            didRetryShort = true;
+                            try
+                            {
+                                await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
+                            }
+                            catch (OperationCanceledException)
+                            {
+                                break;
+                            }
+
+                            if (DateTimeOffset.UtcNow >= deadline || cancellationToken.IsCancellationRequested)
+                            {
+                                break;
+                            }
+
+                            observedSignal = initial.Context.SnapshotSyncSignal();
+                            await RunOnQueueAsync(() =>
+                            {
+                                NexKeyRuntimeNative.nexkeyruntime_license_request_sync(initial.Context.Handle, 1);
+                                return true;
+                            }).ConfigureAwait(false);
+                        }
                     }
                 }
+            }
 
+            return await RunOnQueueAsync(() =>
+            {
                 var snapshot = NexKeyRuntimeLicenseSnapshot.Create();
-                if (NexKeyRuntimeNative.nexkeyruntime_license_get_snapshot(context.Handle, ref snapshot) != NexKeyRuntimeResult.Ok)
+                if (NexKeyRuntimeNative.nexkeyruntime_license_get_snapshot(initial.Context.Handle, ref snapshot) != NexKeyRuntimeResult.Ok)
                 {
-                    return SyncFailureStatus(requestResult);
+                    return SyncFailureStatus(initial.RequestResult);
                 }
 
                 if (snapshot.max_activations > 0)
                 {
-                    context.LastActivationsUsed = snapshot.activations_used;
-                    context.LastMaxActivations = snapshot.max_activations;
+                    initial.Context.LastActivationsUsed = snapshot.activations_used;
+                    initial.Context.LastMaxActivations = snapshot.max_activations;
                 }
 
                 var status = MapStatus(snapshot.status);
-                // No local state to report on. Whether that is a VERDICT or
-                // just a broken call depends on why the sync could not run.
-                return status == SdkLicenseStatus.NotActivated ? SyncFailureStatus(requestResult) : status;
-            });
+                return status == SdkLicenseStatus.NotActivated ? SyncFailureStatus(initial.RequestResult) : status;
+            }).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -543,7 +663,7 @@ namespace MCAppsTools
                     NexKeyRuntimeNative.nexkeyruntime_license_set_license_key(context.Handle, licenseKey.Trim());
                     var snapshot = NexKeyRuntimeLicenseSnapshot.Create();
                     if (NexKeyRuntimeNative.nexkeyruntime_license_get_snapshot(context.Handle, ref snapshot) != NexKeyRuntimeResult.Ok ||
-                        snapshot.status is NexKeyRuntimeLicenseStatus.Active or NexKeyRuntimeLicenseStatus.OfflineGrace or NexKeyRuntimeLicenseStatus.Unknown)
+                        snapshot.status is NexKeyRuntimeLicenseStatus.Active or NexKeyRuntimeLicenseStatus.OfflineGrace or NexKeyRuntimeLicenseStatus.OfflineGraceExpired or NexKeyRuntimeLicenseStatus.Unknown)
                     {
                         NexKeyRuntimeNative.nexkeyruntime_license_load_local(context.Handle);
                     }

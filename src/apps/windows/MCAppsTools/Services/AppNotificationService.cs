@@ -45,6 +45,20 @@ namespace MCAppsTools.Services
 
             lock (_sendLock)
             {
+                if (status.Kind == OfflineWindowStatusKind.Normal)
+                {
+                    try
+                    {
+                        _ledger.RemoveLicense(licenseIdentifier);
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"[Notifications] Could not clear notification ledger: {ex.Message}");
+                    }
+                    TryRemoveToastHistory(licenseIdentifier);
+                    return;
+                }
+
                 OfflineNotificationStage? stage;
                 try
                 {
