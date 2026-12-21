@@ -30,9 +30,7 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
     }
 
     deinit {
-        for context in handles.values {
-            nexkeyruntime_license_destroy(context.handle)
-        }
+        handles.removeAll()
     }
 
     // MARK: - Per-product handle
@@ -40,6 +38,22 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
     /// Holds one product's handle plus the state the poller callback (which
     /// runs on the SDK's own background thread, never `sdkQueue`) needs to
     /// report back safely.
+    /// Immutable callback target stored on `NexKeyHandleContext` so the C
+    /// poller callback never takes an unretained reference to a context that
+    /// is already executing `deinit`. Stored properties remain valid until
+    /// after `deinit` finishes `nexkeyruntime_license_destroy(handle)`.
+    private final class CallbackTarget {
+        let syncSignal: SyncPollSignal
+        let tenantId: String
+        let variant: String
+
+        init(syncSignal: SyncPollSignal, tenantId: String, variant: String) {
+            self.syncSignal = syncSignal
+            self.tenantId = tenantId
+            self.variant = variant
+        }
+    }
+
     private final class NexKeyHandleContext {
         let handle: OpaquePointer
         /// The configuration this handle was built from. Kept so
@@ -47,6 +61,7 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
         /// tenant rotated its signing key underneath it.
         let entry: NexKeyProductDataEntry
         let syncSignal = SyncPollSignal()
+        let callbackTarget: CallbackTarget
 
         /// The key most recently handed to `activate()` on this handle,
         /// cleared on `deactivate()`. NexKeyRuntime's ABI never hands a raw
@@ -60,9 +75,47 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
         var lastActivationsUsed: Int32 = 0
         var lastMaxActivations: Int32 = 0
 
+        private let seedLock = NSLock()
+        private var needsKeystoreSeed = false
+        private var seedSyncInFlight = false
+
         init(handle: OpaquePointer, entry: NexKeyProductDataEntry) {
             self.handle = handle
             self.entry = entry
+            self.callbackTarget = CallbackTarget(
+                syncSignal: syncSignal,
+                tenantId: entry.tenantId,
+                variant: entry.variant
+            )
+        }
+
+        deinit {
+            nexkeyruntime_license_destroy(handle)
+        }
+
+        func markNeedsKeystoreSeed() {
+            seedLock.lock()
+            needsKeystoreSeed = true
+            seedLock.unlock()
+        }
+
+        func beginKeystoreSeedSync() -> Bool {
+            seedLock.lock()
+            defer { seedLock.unlock() }
+            guard needsKeystoreSeed, !seedSyncInFlight else {
+                return false
+            }
+            seedSyncInFlight = true
+            return true
+        }
+
+        func finishKeystoreSeedSync(succeeded: Bool) {
+            seedLock.lock()
+            seedSyncInFlight = false
+            if succeeded {
+                needsKeystoreSeed = false
+            }
+            seedLock.unlock()
         }
     }
 
@@ -112,7 +165,6 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
             if existing.entry == entry {
                 return existing
             }
-            nexkeyruntime_license_destroy(existing.handle)
             handles[key] = nil
         }
         guard let handle = nexkeyruntime_license_create() else {
@@ -126,26 +178,24 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
         // handle, per the ABI's own contract.
         nexkeyruntime_license_set_callback(handle, { _, userData in
             guard let userData else { return }
-            let ctx = Unmanaged<NexKeyHandleContext>.fromOpaque(userData).takeUnretainedValue()
-            ctx.syncSignal.bump()
+            let target = Unmanaged<CallbackTarget>.fromOpaque(userData).takeUnretainedValue()
+            target.syncSignal.bump()
             DispatchQueue.main.async {
                 NotificationCenter.default.post(
                     name: .nexKeyLicenseDidSync,
                     object: nil,
                     userInfo: [
-                        "tenantId": ctx.entry.tenantId,
-                        "variant": ctx.entry.variant
+                        "tenantId": target.tenantId,
+                        "variant": target.variant
                     ]
                 )
             }
-        }, Unmanaged.passUnretained(context).toOpaque())
+        }, Unmanaged.passUnretained(context.callbackTarget).toOpaque())
 
         guard nexkeyruntime_license_set_product_data(handle, entry.productData) == NEXKEYRUNTIME_OK else {
-            nexkeyruntime_license_destroy(handle)
             return nil
         }
         guard nexkeyruntime_license_set_scope(handle, scope) == NEXKEYRUNTIME_OK else {
-            nexkeyruntime_license_destroy(handle)
             return nil
         }
         _ = nexkeyruntime_license_set_tenant_id(handle, entry.tenantId)
@@ -755,6 +805,7 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
                     if cached == key {
                         _ = nexkeyruntime_license_set_license_key(ctx.handle, key)
                         _ = readCurrentSnapshotSync(for: ctx)
+                        self.triggerKeystoreSeedSyncIfNeeded(for: ctx)
                         continuation.resume(returning: true)
                     } else {
                         continuation.resume(returning: false)
@@ -772,8 +823,8 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
                 ctx.lastActivatedKey = key
                 _ = nexkeyruntime_license_set_license_key(ctx.handle, key)
                 // Reload once after setting the key so `startPollerLocked` can attach
-                // when the handle was originally loaded before the key was set, unless
-                // an in-memory non-active verdict is already present.
+                // when a persisted key already exists on disk, unless an in-memory
+                // non-active verdict is already present.
                 var snapshot = NexKeyRuntimeLicenseSnapshot()
                 snapshot.struct_size = MemoryLayout<NexKeyRuntimeLicenseSnapshot>.size
                 if nexkeyruntime_license_get_snapshot(ctx.handle, &snapshot) != NEXKEYRUNTIME_OK ||
@@ -783,8 +834,18 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
                    snapshot.status == NEXKEYRUNTIME_LICENSE_UNKNOWN {
                     _ = nexkeyruntime_license_load_local(ctx.handle)
                 }
+                ctx.markNeedsKeystoreSeed()
+                self.triggerKeystoreSeedSyncIfNeeded(for: ctx)
                 continuation.resume(returning: true)
             }
+        }
+    }
+
+    private func triggerKeystoreSeedSyncIfNeeded(for ctx: NexKeyHandleContext) {
+        guard ctx.beginKeystoreSeedSync() else { return }
+        DispatchQueue.global(qos: .utility).async {
+            let result = nexkeyruntime_license_request_sync(ctx.handle, 0)
+            ctx.finishKeystoreSeedSync(succeeded: result == NEXKEYRUNTIME_OK)
         }
     }
 

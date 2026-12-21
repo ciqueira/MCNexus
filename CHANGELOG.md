@@ -4,7 +4,7 @@ All notable changes to the **MCNexus** client applications for macOS and Windows
 
 ---
 
-## [0.8.0] - 2026-12-18
+## [0.8.0] - 2026-12-20
 
 ### Added
 - **Early Offline Window Warnings & Native Notifications (macOS & Windows):** Evaluates each license's offline validity window locally with zero extra network traffic, sending native macOS and Windows notifications before expiration (and once upon expiration) without repeating alerts for the same cycle. Checks run locally even when minimized to the menu bar or system tray, reset automatically after renewal, and open MCNexus with a single click.
@@ -12,6 +12,10 @@ All notable changes to the **MCNexus** client applications for macOS and Windows
 
 ### Changed
 - **macOS 14.6 (Sonoma) & Windows 10/11 Compatibility (macOS & Windows):** Expanded macOS support to macOS 14.6 (Sonoma) and aligned Windows 10 (version 2004+) and Windows 11 native notification support across both Microsoft Store and direct installer builds, while keeping the menu bar and system tray focused on NexControl.
+
+### Fixed
+- **Server-Validated Local Activation Sync & Non-Blocking Offline Startup (macOS & Windows):** Updated to NexKeyRuntime `1.4.9` so local license checks stay strictly read-only and stored keys are persisted only after server confirmation; adopting existing local activations now seeds background synchronization asynchronously without blocking offline startup and retries automatically when connectivity returns.
+- **Background License Sync & Handle Lifecycle Stability (macOS & Windows):** Hardened native license handle ownership across background syncs, product configuration updates, and shutdown on both macOS and Windows, and improved concurrent receipt file sharing reliability on Windows.
 
 ### Security
 - **Apple Developer ID Signing, Hardened Runtime & Notarization (macOS):** Official macOS Universal (`arm64` & `x86_64`) app and DMG releases are now signed with an Apple Developer ID certificate, built with Hardened Runtime across the application and all embedded libraries, and notarized by Apple with stapled tickets so MCNexus passes Gatekeeper cleanly, including on offline machines.

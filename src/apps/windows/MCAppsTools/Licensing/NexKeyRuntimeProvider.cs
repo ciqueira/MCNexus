@@ -60,6 +60,49 @@ namespace MCAppsTools
             private int _syncSignal;
             public void BumpSyncSignal() => Interlocked.Increment(ref _syncSignal);
             public int SnapshotSyncSignal() => Volatile.Read(ref _syncSignal);
+
+            // Reference-counted ownership of the native handle so background
+            // fire-and-forget request_sync() calls cannot hit use-after-free
+            // if Dispose() or ProductData rotation releases the context.
+            private int _refCount = 1;
+            public bool TryRetain()
+            {
+                while (true)
+                {
+                    var current = Volatile.Read(ref _refCount);
+                    if (current <= 0)
+                    {
+                        return false;
+                    }
+                    if (Interlocked.CompareExchange(ref _refCount, current + 1, current) == current)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            public void Release()
+            {
+                if (Interlocked.Decrement(ref _refCount) == 0)
+                {
+                    NexKeyRuntimeNative.nexkeyruntime_license_destroy(Handle);
+                    GC.KeepAlive(this);
+                }
+            }
+
+            private const int SeedIdle = 0;
+            private const int SeedNeeded = 1;
+            private const int SeedInFlight = 2;
+            private int _seedState = SeedIdle;
+
+            public void MarkNeedsKeystoreSeed() =>
+                Interlocked.CompareExchange(ref _seedState, SeedNeeded, SeedIdle);
+
+            public bool TryBeginKeystoreSeedSync() =>
+                Interlocked.CompareExchange(ref _seedState, SeedInFlight, SeedNeeded) == SeedNeeded;
+
+            public void FinishKeystoreSeedSync(bool succeeded) =>
+                Interlocked.Exchange(ref _seedState, succeeded ? SeedIdle : SeedNeeded);
         }
 
         public void Dispose()
@@ -75,7 +118,7 @@ namespace MCAppsTools
             {
                 foreach (var context in _handles.Values)
                 {
-                    NexKeyRuntimeNative.nexkeyruntime_license_destroy(context.Handle);
+                    context.Release();
                 }
                 _handles.Clear();
             }
@@ -121,7 +164,7 @@ namespace MCAppsTools
                 // honoured before the handle's first activate(). Nothing on
                 // disk is touched — the receipt and the seat outlive the
                 // handle, and load_local picks them back up.
-                NexKeyRuntimeNative.nexkeyruntime_license_destroy(existing.Handle);
+                existing.Release();
                 _handles.Remove(handleKey);
             }
 
@@ -645,6 +688,7 @@ namespace MCAppsTools
                         {
                             NexKeyRuntimeNative.nexkeyruntime_license_set_license_key(context.Handle, licenseKey.Trim());
                             TryReadCurrentSnapshot(context, out _);
+                            TriggerKeystoreSeedSyncIfNeeded(context);
                         }
                         return true;
                     }
@@ -667,8 +711,35 @@ namespace MCAppsTools
                     {
                         NexKeyRuntimeNative.nexkeyruntime_license_load_local(context.Handle);
                     }
+                    context.MarkNeedsKeystoreSeed();
+                    TriggerKeystoreSeedSyncIfNeeded(context);
                 }
                 return true;
+            });
+        }
+
+        private static void TriggerKeystoreSeedSyncIfNeeded(NexKeyHandleContext context)
+        {
+            if (!context.TryBeginKeystoreSeedSync())
+            {
+                return;
+            }
+            if (!context.TryRetain())
+            {
+                context.FinishKeystoreSeedSync(false);
+                return;
+            }
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    var result = NexKeyRuntimeNative.nexkeyruntime_license_request_sync(context.Handle, 0);
+                    context.FinishKeystoreSeedSync(result == NexKeyRuntimeResult.Ok);
+                }
+                finally
+                {
+                    context.Release();
+                }
             });
         }
 
