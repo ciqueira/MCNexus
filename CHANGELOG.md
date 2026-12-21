@@ -14,12 +14,12 @@ All notable changes to the **MCNexus** client applications for macOS and Windows
 - **macOS 14.6 (Sonoma) & Windows 10/11 Compatibility (macOS & Windows):** Expanded macOS support to macOS 14.6 (Sonoma) and aligned Windows 10 (version 2004+) and Windows 11 native notification support across both Microsoft Store and direct installer builds, while keeping the menu bar and system tray focused on NexControl.
 
 ### Fixed
-- **Server-Validated Local Activation Sync & Non-Blocking Offline Startup (macOS & Windows):** Updated to NexKeyRuntime `1.4.9` so local license checks stay strictly read-only and stored keys are persisted only after server confirmation; adopting existing local activations now seeds background synchronization asynchronously without blocking offline startup and retries automatically when connectivity returns.
-- **Background License Sync & Handle Lifecycle Stability (macOS & Windows):** Hardened native license handle ownership across background syncs, product configuration updates, and shutdown on both macOS and Windows, and improved concurrent receipt file sharing reliability on Windows.
+- **Offline Startup & Background License Sync (macOS & Windows):** Keeps startup responsive when offline and automatically resumes background license sync once connectivity returns.
+- **Sync & Shutdown Stability (macOS & Windows):** Improved stability during background license sync, configuration updates, app shutdown, and concurrent plugin access on Windows.
 
 ### Security
 - **Apple Developer ID Signing, Hardened Runtime & Notarization (macOS):** Official macOS Universal (`arm64` & `x86_64`) app and DMG releases are now signed with an Apple Developer ID certificate, built with Hardened Runtime across the application and all embedded libraries, and notarized by Apple with stapled tickets so MCNexus passes Gatekeeper cleanly, including on offline machines.
-- **Private Notification State & Automatic Cleanup (macOS & Windows):** Stores local notification history using non-reversible derived identifiers rather than plaintext license keys, and automatically clears stored history and pending alerts when a license is renewed, deactivated, or removed.
+- **Private Notification State & Automatic Cleanup (macOS & Windows):** Stores local notification history using non-reversible derived identifiers, and automatically clears stored history and pending alerts when a license is renewed, deactivated, or removed.
 
 ---
 
