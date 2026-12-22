@@ -83,3 +83,11 @@ Yes. `NexKeyRuntime` includes **DCTL-to-OFX** packaging (converting `.dctl` scri
 ### Can I keep control over signing keys and continuity?
 
 Yes. On Pro and SDK plans, developers generate and hold their own offline signing and recovery keys (4-slot keyring with zero-downtime key rotation), and existing activated workstations continue running offline during any backend interruption. See [Continuity & Recovery](CONTINUITY.md).
+
+### Can I use NexKeyRuntime in a standalone app, CLI, or render farm outside OFX?
+
+Yes. `NexKeyRuntime` (`ABI 1.0`, `1.x` series) runs without the MCNexus desktop app on macOS universal and Windows `x64`, `x86`, and `ARM`, with built-in OS HTTPS transport, `USER`/`SYSTEM` storage scopes, headless override, and air-gap JSON envelopes. Free software can link the binary under the Community plan; paid software requires an active Commercial plan, with visible attribution required under [BINARY_LICENSE.md](https://github.com/ciqueira/NexKeyRuntime/blob/main/BINARY_LICENSE.md). See [SDK (NexKeyRuntime)](developers/SDK.md#3-standalone-mode).
+
+### What do I build myself under the Commercial SDK plan?
+
+You build the activation and status UI (GUI or CLI), product packaging and installer, binary download and update installation, and notice UI rendering. The SDK and backend provide licensing verification, native HTTPS transport, air-gap envelopes, headless mode, direct Stripe Commerce (0% commission), the Customer Account Portal (`account.mcnexus.app`), 4-slot keyrings, and recovery keys.

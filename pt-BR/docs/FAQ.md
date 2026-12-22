@@ -83,3 +83,11 @@ Sim. A `NexKeyRuntime` inclui empacotamento **DCTL para OFX** (convertendo scrip
 ### Mantenho controle sobre chaves de assinatura e continuidade?
 
 Sim. Nos planos Pro e SDK, o desenvolvedor gera e guarda suas próprias chaves offline de assinatura e recuperação (keyring de 4 slots com rotação sem quebra), e as estações já ativadas continuam operando offline durante qualquer interrupção do servidor. Veja [Continuidade e Recuperação](CONTINUITY.md).
+
+### Posso usar a NexKeyRuntime em app standalone, CLI ou render farm fora de OFX?
+
+Sim. A `NexKeyRuntime` (`ABI 1.0`, série `1.x`) opera sem o aplicativo desktop MCNexus em macOS universal e Windows `x64`, `x86` e `ARM`, com transporte HTTPS nativo do SO, escopos `USER`/`SYSTEM`, override headless e envelopes JSON air-gap. Softwares gratuitos podem linkar o binário no plano Comunidade; softwares pagos exigem plano Comercial ativo, com atribuição visível conforme [BINARY_LICENSE.md](https://github.com/ciqueira/NexKeyRuntime/blob/main/BINARY_LICENSE.md). Veja [SDK (NexKeyRuntime)](developers/SDK.md#3-modo-standalone).
+
+### O que fica sob minha responsabilidade no plano Comercial SDK?
+
+Você constrói a UI de ativação e status (GUI ou CLI), empacotamento e instalador, download e instalação de updates e renderização de avisos. A SDK e o backend entregam verificação de licença, transporte HTTPS nativo, envelopes air-gap, modo headless, Stripe Commerce direto (0% de comissão), Portal do Cliente (`account.mcnexus.app`), keyring de 4 slots e chaves de recuperação.

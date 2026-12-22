@@ -60,7 +60,8 @@
       <div class="nav-group">
         <a href="/docs/developers/" class="">Developer Guide</a>
         <div class="nav-sub">
-          <a href="/docs/developers/licensing/" class="">Licensing &amp; SDK</a>
+          <a href="/docs/developers/sdk/" class="">SDK (NexKeyRuntime)</a>
+          <a href="/docs/developers/licensing/" class="">Licensing</a>
           <a href="/docs/developers/commerce/" class="">Commerce &amp; Delivery</a>
           <a href="/docs/developers/releases/" class="">Releases &amp; Notices</a>
           <a href="/docs/developers/dctl/" class="">DCTL to OFX</a>
@@ -123,6 +124,10 @@
 <p>Yes. <code>NexKeyRuntime</code> includes <strong>DCTL-to-OFX</strong> packaging (converting <code>.dctl</code> scripts and 3D LUTs into native Metal/OpenCL <code>.ofx.bundle</code> plugins without writing C++) and <strong>NexControl</strong> for direct physical MIDI parameter mapping without mouse capture or resolution-dependent UI automation. See <a href="/docs/developers/dctl/">DCTL to OFX</a> and <a href="/docs/developers/midi/">MIDI Control</a>.</p>
 <h3 id="can-i-keep-control-over-signing-keys-and-continuity">Can I keep control over signing keys and continuity?</h3>
 <p>Yes. On Pro and SDK plans, developers generate and hold their own offline signing and recovery keys (4-slot keyring with zero-downtime key rotation), and existing activated workstations continue running offline during any backend interruption. See <a href="/docs/continuity/">Continuity & Recovery</a>.</p>
+<h3 id="can-i-use-nexkeyruntime-in-a-standalone-app-cli-or-render-farm-outside-ofx">Can I use NexKeyRuntime in a standalone app, CLI, or render farm outside OFX?</h3>
+<p>Yes. <code>NexKeyRuntime</code> (<code>ABI 1.0</code>, <code>1.x</code> series) runs without the MCNexus desktop app on macOS universal and Windows <code>x64</code>, <code>x86</code>, and <code>ARM</code>, with built-in OS HTTPS transport, <code>USER</code>/<code>SYSTEM</code> storage scopes, headless override, and air-gap JSON envelopes. Free software can link the binary under the Community plan; paid software requires an active Commercial plan, with visible attribution required under <a href="https://github.com/ciqueira/NexKeyRuntime/blob/main/BINARY_LICENSE.md" target="_blank" rel="noopener noreferrer">BINARY_LICENSE.md</a>. See <a href="/docs/developers/sdk/#3-standalone-mode">SDK (NexKeyRuntime)</a>.</p>
+<h3 id="what-do-i-build-myself-under-the-commercial-sdk-plan">What do I build myself under the Commercial SDK plan?</h3>
+<p>You build the activation and status UI (GUI or CLI), product packaging and installer, binary download and update installation, and notice UI rendering. The SDK and backend provide licensing verification, native HTTPS transport, air-gap envelopes, headless mode, direct Stripe Commerce (0% commission), the Customer Account Portal (<code>account.mcnexus.app</code>), 4-slot keyrings, and recovery keys.</p>
     </article>
   </main>
 

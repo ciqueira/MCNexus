@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Offline Ed25519 verification, machine binding, lease lifecycle, and C/C++ NexKeyRuntime integration.">
+  <meta name="description" content="Pluggable licensing architecture with OpenKey, Cryptlex, offline windows, air-gap envelopes, Render-Safe Archival, and 4-slot keyrings.">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#171717">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MCNexus">
-  <meta property="og:title" content="Licensing &amp; SDK · MCNexus">
-  <meta property="og:description" content="Offline Ed25519 verification, machine binding, lease lifecycle, and C/C++ NexKeyRuntime integration.">
+  <meta property="og:title" content="Licensing · MCNexus">
+  <meta property="og:description" content="Pluggable licensing architecture with OpenKey, Cryptlex, offline windows, air-gap envelopes, Render-Safe Archival, and 4-slot keyrings.">
   <meta property="og:url" content="https://mcnexus.app/docs/developers/licensing/">
   <meta property="og:image" content="https://mcnexus.app/assets/images/og-mcnexus.png">
   <meta name="twitter:card" content="summary_large_image">
-  <title>Licensing &amp; SDK · MCNexus</title>
+  <title>Licensing · MCNexus</title>
   <link rel="canonical" href="https://mcnexus.app/docs/developers/licensing/">
   <link rel="alternate" hreflang="en" href="https://mcnexus.app/docs/developers/licensing/">
   <link rel="alternate" hreflang="pt-BR" href="https://mcnexus.app/pt-BR/docs/developers/licensing/">
@@ -60,7 +60,8 @@
       <div class="nav-group">
         <a href="/docs/developers/" class="">Developer Guide</a>
         <div class="nav-sub">
-          <a href="/docs/developers/licensing/" class="active">Licensing &amp; SDK</a>
+          <a href="/docs/developers/sdk/" class="">SDK (NexKeyRuntime)</a>
+          <a href="/docs/developers/licensing/" class="active">Licensing</a>
           <a href="/docs/developers/commerce/" class="">Commerce &amp; Delivery</a>
           <a href="/docs/developers/releases/" class="">Releases &amp; Notices</a>
           <a href="/docs/developers/dctl/" class="">DCTL to OFX</a>
@@ -79,35 +80,32 @@
       </nav>
     </aside>
     <article class="doc-content">
-      <h1 id="licensing-activation">Licensing & Activation</h1>
-<h2 id="1-licensing-models-openkey-cryptlex">1. Licensing Models (OpenKey & Cryptlex)</h2>
-<p>MCNexus supports two hardware-bound, node-locked licensing backends through the same client experience:</p>
+      <h1 id="licensing">Licensing</h1>
+<h2 id="1-pluggable-licensing-architecture">1. Pluggable Licensing Architecture</h2>
+<p>The platform separates license management from release delivery, updates, and desktop installation. A product can run on the native OpenKey stack or pair an external licensing SDK with the MCNexus desktop application:</p>
 <ul>
-  <li><strong>OpenKey (native):</strong> issues free and commercial keys (<code>Beta</code>, <code>Demo</code>, <code>Trial</code>, and <code>Full</code>), enforces configurable seat limits per license, supports self-service machine deactivation, and connects directly to Nexus Commerce for automatic in-place upgrades.</li>
-  <li><strong>Cryptlex:</strong> alternative backend for developers who already operate Cryptlex. Products are sold and issued through the developer's own channel while MCNexus handles desktop installation, updates, and rollback.</li>
+  <li><strong>OpenKey (native):</strong> issues free and commercial keys (<code>Beta</code>, <code>Demo</code>, <code>Trial</code>, and <code>Full</code>), enforces configurable seat limits, supports self-service machine deactivation, and connects directly to Nexus Commerce and the Account Portal (<code>account.mcnexus.app</code>). For C/C++ integration details, see <a href="/docs/developers/sdk/">SDK (NexKeyRuntime)</a>.</li>
+  <li><strong>Cryptlex (in production):</strong> alternative backend for products already using Cryptlex's own SDK and issuer. Products are sold and issued through the developer's own channel while MCNexus handles native desktop installation, 1-click updates, and rollback.</li>
+  <li><strong>External license engines and custom SDKs (roadmap):</strong> decoupled connector allowing teams to integrate proprietary or third-party licensing SDKs without replacing the library embedded in their product.</li>
 </ul>
-<h2 id="2-nexkeyruntime-integration-embedding-modes">2. NexKeyRuntime Integration & Embedding Modes</h2>
-<p><code>NexKeyRuntime</code> is a native C/C++ library with a stable C ABI (<code>ABI 1.0</code>, forward-compatible across <code>1.x</code>) for macOS universal (<code>arm64</code> + <code>x86_64</code>) and Windows (<code>x64</code>, <code>x86</code>, <code>arm64</code>). Public headers, JSON Schemas, examples, and binaries (<code>BINARY_LICENSE.md</code>) are published in <a href="https://github.com/ciqueira/NexKeyRuntime" target="_blank" rel="noopener noreferrer">ciqueira/NexKeyRuntime</a>.</p>
-<ol>
-  <li><strong>Inside an OFX/DCTL plugin:</strong> call <code>nexkeyruntime_license_load_local()</code> at plugin load and <code>nexkeyruntime_license_render_decision()</code> inside the render callback (atomic <code>&lt; 1 ns</code> memory read, zero locks, zero network, zero disk I/O).</li>
-  <li><strong>Inside a custom launcher or standalone app:</strong> call <code>nexkeyruntime_license_activate()</code>, <code>nexkeyruntime_license_request_sync()</code>, and <code>nexkeyruntime_license_deactivate()</code> on background worker threads, and call <code>nexkeyruntime_license_set_headless()</code> for render-farm or CLI processes without a GUI. Self-service deactivation (<code>nexkeyruntime_license_deactivate()</code>) enforces a deactivation limit per license (5 every 30 days by default) and preserves the local receipt if a policy or server error occurs.</li>
-</ol>
-<h2 id="3-handoff-snapshot-contract">3. Handoff & Snapshot Contract</h2>
-<p>After project intake, MCNexus provisions your <code>tenant_id</code>, signing keyring, and a signed <code>ProductData</code> blob (public keyring + gateway base URL, safe to commit to public repositories).</p>
+<h2 id="2-editions-channel-enforcement">2. Editions & Channel Enforcement</h2>
+<p>OpenKey natively supports four license editions and enforces release channel isolation on the server:</p>
 <ul>
-  <li><strong>C Snapshot (<code>NexKeyRuntimeLicenseSnapshot</code> in <code>nexkeyruntime.h</code>):</strong> exposes the current license state and render decision, activation seat counts (<code>activations_used</code> / <code>max_activations</code>), sync and offline timestamps, and active edition (<code>NEXKEYRUNTIME_EDITION_BETA</code>, <code>DEMO</code>, <code>TRIAL</code>, <code>FULL</code>).</li>
-  <li><strong>Edition lifecycle:</strong> <code>Beta</code> is isolated to prerelease testers and blocked from checkout issuance; <code>Demo</code> has no expiration and lets plugins read <code>edition_enum</code> to apply watermarks or feature caps; <code>Trial</code> starts its countdown on first activation for the offer's configured trial duration; <code>Full</code> unlocks perpetual or subscription access.</li>
+  <li><strong><code>Beta</code>:</strong> isolated to invited prerelease testers (<code>beta</code> channel only) and blocked from checkout issuance by policy.</li>
+  <li><strong><code>Demo</code>:</strong> unlimited evaluation without expiration; the product reads the active edition from the SDK snapshot to apply a watermark or feature cap.</li>
+  <li><strong><code>Trial</code>:</strong> full functionality with a countdown starting on first machine activation for the configured trial duration.</li>
+  <li><strong><code>Full</code>:</strong> perpetual or subscription access. Production licenses (<code>Full</code>, <code>Trial</code>, <code>Demo</code>) strictly receive <code>stable</code> releases.</li>
 </ul>
-<h2 id="4-offline-window-air-gap-files-req-resp">4. Offline Window & Air-Gap Files (.req / .resp)</h2>
+<h2 id="3-offline-window-air-gap-envelopes-req-resp">3. Offline Window & Air-Gap Envelopes (.req / .resp)</h2>
 <p>Every signed Ed25519 activation certificate carries two independent deadlines:</p>
 <ul>
-  <li><strong>Background renewal window:</strong> when the SDK begins attempting to refresh the certificate in the background (default 24 hours).</li>
+  <li><strong>Background renewal window:</strong> when the SDK starts attempting to refresh the certificate in the background (default 24 hours).</li>
   <li><strong>Hard offline limit:</strong> the offline deadline enforced locally by the SDK (default 30 days, configurable up to 365 days). The issuer ensures the offline window always covers multiple renewal attempts.</li>
 </ul>
-<p>For workstations with zero network access, export an activation request (<code>.req</code>), sign it via the Account Portal, gateway, or recovery authority into a <code>.resp</code> response envelope, and import it offline. Seat release uses the same file-based deactivation proof path.</p>
-<h2 id="5-render-safe-archival">5. Render-Safe Archival</h2>
+<p>For workstations with zero network access, export a signed JSON activation request (<code>.req</code>), sign it via the Account Portal, gateway, or developer recovery key into a <code>.resp</code> envelope, and import it offline. Seat release uses the same file-based deactivation proof path.</p>
+<h2 id="4-render-safe-archival">4. Render-Safe Archival</h2>
 <p>Allows finished projects to be reopened, rendered, and archived without a watermark and without network access on machines with an active <code>Demo</code> license (including after a subscription ends and downgrades to <code>Demo</code>). Projects saved under an active license render clean and offline without transmitting images, timelines, or parameter values; machines with no active license remain in bypass. Changing any parameter or applying the plugin to new clips requires an active license.</p>
-<h2 id="6-signing-keyrings-4-slots-recovery-authority">6. Signing Keyrings (4 Slots) & Recovery Authority</h2>
+<h2 id="5-signing-keyrings-4-slots-recovery-authority">5. Signing Keyrings (4 Slots) & Recovery Authority</h2>
 <p>Each tenant keyring holds up to <strong>4 public Ed25519 keys</strong>, allowing zero-downtime key rotation without invalidating already-installed binaries. On Commercial Pro and Commercial SDK plans, developers generate and hold their own offline signing and recovery keys: the private half never touches Nexus servers, enabling emergency certificate issuance independently of Nexus infrastructure. See <a href="/docs/continuity/">Continuity & Recovery</a>.</p>
     </article>
   </main>

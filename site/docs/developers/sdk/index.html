@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Integrate the NexKeyRuntime C/C++ SDK with OpenKey in OFX plugins, standalone native apps, CLIs, render farms, and custom launchers.">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#171717">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MCNexus">
+  <meta property="og:title" content="SDK (NexKeyRuntime) · MCNexus">
+  <meta property="og:description" content="Integrate the NexKeyRuntime C/C++ SDK with OpenKey in OFX plugins, standalone native apps, CLIs, render farms, and custom launchers.">
+  <meta property="og:url" content="https://mcnexus.app/docs/developers/sdk/">
+  <meta property="og:image" content="https://mcnexus.app/assets/images/og-mcnexus.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>SDK (NexKeyRuntime) · MCNexus</title>
+  <link rel="canonical" href="https://mcnexus.app/docs/developers/sdk/">
+  <link rel="alternate" hreflang="en" href="https://mcnexus.app/docs/developers/sdk/">
+  <link rel="alternate" hreflang="pt-BR" href="https://mcnexus.app/pt-BR/docs/developers/sdk/">
+  <link rel="alternate" hreflang="x-default" href="https://mcnexus.app/docs/developers/sdk/">
+  <link rel="icon" type="image/svg+xml" href="/assets/brands/mcnexus/nexus-symbol.svg?v=__SITE_VERSION__">
+  <link rel="stylesheet" href="/assets/styles/site.css?v=__SITE_VERSION__">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="/" aria-label="MCNexus home">
+        <img src="/assets/brands/mcnexus/nexus-logo.svg?v=__SITE_VERSION__" alt="Nexus" width="494" height="109">
+      </a>
+      <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
+        <a href="/developers/">Developers</a>
+        <a href="/pricing/">Pricing</a>
+        <a href="/docs/discovery/">Discovery</a>
+        <a href="/#downloads">Downloads</a>
+        <a href="https://github.com/ciqueira/MCNexus" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+      <div class="header-actions">
+        <a class="language-link" href="/pt-BR/docs/developers/sdk/" lang="pt-BR">PT</a>
+        <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="primary-nav" aria-label="Open menu">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="content" class="doc-layout shell">
+    <aside class="doc-sidebar">
+      <nav class="doc-nav" aria-label="Documentation navigation">
+        <div class="nav-group">
+        <a href="/docs/discovery/" class="">Discovery</a>
+        <a href="/docs/user-guide/" class="">User Guide</a>
+        <a href="/docs/faq/" class="">FAQ</a>
+      </div>
+      <div class="nav-group">
+        <a href="/docs/developers/" class="">Developer Guide</a>
+        <div class="nav-sub">
+          <a href="/docs/developers/sdk/" class="active">SDK (NexKeyRuntime)</a>
+          <a href="/docs/developers/licensing/" class="">Licensing</a>
+          <a href="/docs/developers/commerce/" class="">Commerce &amp; Delivery</a>
+          <a href="/docs/developers/releases/" class="">Releases &amp; Notices</a>
+          <a href="/docs/developers/dctl/" class="">DCTL to OFX</a>
+          <a href="/docs/developers/midi/" class="">NexControl MIDI</a>
+        </div>
+        <a href="/docs/continuity/" class="">Continuity</a>
+        <a href="/docs/roadmap/" class="">Roadmap</a>
+      </div>
+      <div class="nav-group">
+        <a href="/security/" class="">Security</a>
+        <a href="/license/" class="">License</a>
+        <a href="/docs/tenant-legal/" class="">Tenant Legal</a>
+        <a href="/terms/" class="">Terms</a>
+        <a href="/privacy/" class="">Privacy</a>
+      </div>
+      </nav>
+    </aside>
+    <article class="doc-content">
+      <h1 id="sdk-nexkeyruntime">SDK (NexKeyRuntime)</h1>
+<h2 id="1-overview-openkey-integration">1. Overview & OpenKey Integration</h2>
+<p><code>NexKeyRuntime</code> (<code>ABI 1.0</code>, <code>1.x</code> series) is a native C/C++ client library backed by OpenKey for offline license verification, autonomous activation, release discovery, product notices, and hardware MIDI control. Public headers, JSON Schemas, examples, and precompiled binaries are published at <a href="https://github.com/ciqueira/NexKeyRuntime" target="_blank" rel="noopener noreferrer">ciqueira/NexKeyRuntime</a>.</p>
+<ul>
+  <li><strong><code>NexKeyRuntimeLicenseHandle</code>:</strong> offline Ed25519 certificate verification, machine binding, background refresh, air-gap envelopes, and Render-Safe Archival.</li>
+  <li><strong><code>NexKeyRuntimeHandle</code>:</strong> non-blocking update checks and localized plain-text product notices.</li>
+  <li><strong>Built-in transport:</strong> uses the OS native HTTPS stack (no <code>libcurl</code> or OpenSSL dependency).</li>
+  <li><strong>Signed <code>ProductData</code>:</strong> after tenant onboarding, Nexus issues a <code>tenant_id</code>, signing keyring, and a signed public <code>ProductData</code> blob (public keyring + gateway URL, no private secret; safe to commit to public repositories).</li>
+</ul>
+<p>The SDK supports two integration modes on the same C ABI: <strong>Plugin Mode</strong> (<code>#2-plugin-mode</code>) and <strong>Standalone Mode</strong> (<code>#3-standalone-mode</code>).</p>
+<h2 id="2-plugin-mode">2. Plugin Mode</h2>
+<p>Use Plugin Mode when shipping an OFX plugin or DCTL bundle paired with the MCNexus desktop application. MCNexus activates, downloads, updates, and rolls back in the background; the plugin only verifies the local receipt on disk.</p>
+<pre><code class="language-c">#include &lt;nexkeyruntime/nexkeyruntime.h&gt;
+
+NexKeyRuntimeLicenseHandle *license = nexkeyruntime_license_create();
+nexkeyruntime_license_set_product_data(license, PRODUCT_DATA);
+nexkeyruntime_license_set_tenant_id(license, &quot;your-tenant-id&quot;);
+nexkeyruntime_license_set_variant(license, &quot;download:default&quot;);
+nexkeyruntime_license_load_local(license);
+
+/* Hot path: single atomic memory read, zero locks, zero I/O, zero network. */
+if (nexkeyruntime_license_render_decision(license) == NEXKEYRUNTIME_RENDER_ALLOW) {
+    render_frame(frame);
+}
+
+/* Read edition (Demo/Trial/Full) off the render thread. */
+NexKeyRuntimeLicenseSnapshot snapshot = { sizeof(snapshot) };
+if (nexkeyruntime_license_get_snapshot(license, &amp;snapshot) == NEXKEYRUNTIME_OK) {
+    set_watermark_enabled(snapshot.edition_enum == NEXKEYRUNTIME_EDITION_DEMO);
+}</code></pre>
+<h2 id="3-standalone-mode">3. Standalone Mode</h2>
+<p>Use Standalone Mode when integrating <code>NexKeyRuntime</code> into native desktop applications, CLI tools, headless render-farm nodes, or custom launchers with no MCNexus desktop app in the loop.</p>
+<h3 id="responsibility-split">Responsibility split</h3>
+<div class="table-scroll-wrap">
+<div class="table-scroll" role="region" aria-label="Scrollable data table" tabindex="0">
+<table>
+  <thead>
+    <tr>
+      <th>Layer</th>
+      <th>Provided by NexKeyRuntime SDK + Nexus Backend</th>
+      <th>Owned by the Integrator</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Licensing core</strong></td>
+      <td>Stable C ABI (<code>1.0</code>), local Ed25519 verification, machine binding, <code>USER</code>/<code>SYSTEM</code> storage scopes</td>
+      <td>Calling the C API from your application lifecycle</td>
+    </tr>
+    <tr>
+      <td><strong>Network transport</strong></td>
+      <td>Built-in native OS HTTPS stack (no <code>libcurl</code> or OpenSSL dependency)</td>
+      <td>Running blocking calls on UI or worker threads</td>
+    </tr>
+    <tr>
+      <td><strong>Lifecycle & automation</strong></td>
+      <td>Background refresh, status callback, headless/render-farm detection, air-gap JSON envelopes</td>
+      <td>Activation, status, and error UI (GUI or CLI)</td>
+    </tr>
+    <tr>
+      <td><strong>Commerce & portal</strong></td>
+      <td>Direct Stripe checkout (0% platform commission), in-place <code>Demo</code>/<code>Trial</code> to <code>Full</code> upgrade, Customer Account Portal (<code>account.mcnexus.app</code>)</td>
+      <td>Pricing page, support routing, and product terms</td>
+    </tr>
+    <tr>
+      <td><strong>Releases & notices</strong></td>
+      <td>Cached metadata polling via <code>NexKeyRuntimeHandle</code></td>
+      <td>Installer, packaging, binary download/update, and notice UI</td>
+    </tr>
+    <tr>
+      <td><strong>Continuity & tooling</strong></td>
+      <td>4-slot Ed25519 keyring, offline recovery key, <code>nexkeyctl</code> CLI</td>
+      <td>Offline custody of the developer recovery private key</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</div>
+<h3 id="autonomous-c-api-lifecycle">Autonomous C API lifecycle</h3>
+<p>Blocking network calls (<code>_activate</code>, <code>_deactivate</code>, <code>_request_sync</code>) must run on a UI or worker thread, never on a real-time render callback.</p>
+<pre><code class="language-c">#include &lt;nexkeyruntime/nexkeyruntime.h&gt;
+
+static void on_license_status(NexKeyRuntimeLicenseStatus status, void *user_data) {
+    /* Runs on an SDK background thread. Do not block or call back into the handle. */
+    (void)user_data;
+    record_status_change(status);
+}
+
+NexKeyRuntimeLicenseHandle *license = nexkeyruntime_license_create();
+nexkeyruntime_license_set_product_data(license, PRODUCT_DATA);
+nexkeyruntime_license_set_tenant_id(license, &quot;your-tenant-id&quot;);
+nexkeyruntime_license_set_variant(license, &quot;download:default&quot;);
+nexkeyruntime_license_set_scope(license, NEXKEYRUNTIME_SCOPE_USER);
+nexkeyruntime_license_set_metadata(license, &quot;product&quot;, &quot;MyStandaloneApp&quot;);
+nexkeyruntime_license_set_metadata(license, &quot;appVersion&quot;, &quot;1.0.0&quot;);
+nexkeyruntime_license_set_callback(license, on_license_status, NULL);
+
+nexkeyruntime_license_load_local(license);
+nexkeyruntime_license_set_license_key(license, user_entered_key);
+nexkeyruntime_license_activate(license);
+
+/* Optional sync or self-service seat release. */
+nexkeyruntime_license_request_sync(license, 0);
+nexkeyruntime_license_deactivate(license);
+
+nexkeyruntime_license_destroy(license);</code></pre>
+<p>Self-service deactivation (<code>nexkeyruntime_license_deactivate()</code>) enforces a default limit of 5 deactivations per license every 30 days. If a policy or server error occurs, the local receipt is preserved.</p>
+<h3 id="storage-scope-user-vs-system-and-threading">Storage scope (<code>USER</code> vs. <code>SYSTEM</code>) and threading</h3>
+<ul>
+  <li>Call <code>nexkeyruntime_license_set_scope()</code> before <code>load_local()</code> or <code>activate()</code>:</li>
+  <li><code>NEXKEYRUNTIME_SCOPE_USER</code> (default): receipt stored in the current user profile directory.</li>
+  <li><code>NEXKEYRUNTIME_SCOPE_SYSTEM</code>: receipt stored in a machine-wide shared location for services, multi-user workstations, and render farms.</li>
+  <li><code>NexKeyRuntimeLicenseHandle</code> deduplicates background refresh across multiple instances in the same process and yields during active rendering. <code>NexKeyRuntimeHandle</code> (updates/notices) does not deduplicate: keep one singleton per process.</li>
+  <li><code>nexkeyruntime_license_destroy()</code> and <code>nexkeyruntime_destroy()</code> stop and join their background threads before returning.</li>
+</ul>
+<h3 id="headless-processes-cli-and-air-gap-envelopes">Headless processes, CLI, and air-gap envelopes</h3>
+<ul>
+  <li><strong>Headless override:</strong> call <code>nexkeyruntime_license_set_headless(handle, 1)</code> on unattended render nodes or CLI workers to stay offline-only and prevent sync bursts across render farms. Pass <code>0</code> to force interactive sync when autodetection differs from your host.</li>
+  <li><strong>Air-gap round trip (signed JSON envelopes, <code>.req</code> / <code>.resp</code>):</strong></li>
+</ul>
+<ol>
+  <li>Export an activation request with <code>nexkeyruntime_license_export_activation_request(handle, path)</code> (derived machine binding, tenant, entitlement, optional key prefix; no secrets or raw hardware IDs; license key optional).</li>
+  <li>Sign the request via the Account Portal, gateway, or developer offline recovery key.</li>
+  <li>Import the certificate with <code>nexkeyruntime_license_publish_receipt(handle, cert_text)</code>.</li>
+  <li>Release a seat offline with <code>nexkeyruntime_license_export_deactivation_proof(handle, path)</code>. Local receipts are cleared <strong>before</strong> the proof is written; this step is irreversible locally.</li>
+</ol>
+<ul>
+  <li><strong>CLI utility:</strong> <code>nexkeyctl</code> exposes the same activate, deactivate, status, and offline flows from the terminal.</li>
+</ul>
+<h3 id="commerce-and-account-portal">Commerce and Account Portal</h3>
+<p>Direct Stripe checkout (0% platform commission) supports one-time purchases, recurring subscriptions, and quantity-based multi-seat licensing with automatic <code>Demo</code>/<code>Trial</code> to <code>Full</code> upgrades on the same key. See <a href="/docs/developers/commerce/">Commerce & Fulfillment</a>. End users on any plan (including Community and Commercial Start) can access <a href="https://account.mcnexus.app" target="_blank" rel="noopener noreferrer">account.mcnexus.app</a> to inspect licenses and orders and release seats on inaccessible machines; air-gap responses are available on Commercial Pro and Commercial SDK plans.</p>
+<h2 id="4-updates-notices-handle">4. Updates & Notices Handle</h2>
+<p>Both Plugin Mode and Standalone Mode can query releases and vendor notices via <code>NexKeyRuntimeHandle</code> (<code>nexkeyruntime_create()</code>, <code>nexkeyruntime_request_check()</code>, <code>nexkeyruntime_get_snapshot()</code>, <code>nexkeyruntime_get_active_notice()</code>).</p>
+<ul>
+  <li><strong>URL restriction:</strong> built-in actions (<code>open_update_action</code> / <code>open_notice_action</code>) require <code>deepLink</code> to begin with <code>mcnexus://updates/</code> or <code>mcnexus://notices/</code> and <code>notesURL</code> / <code>fallbackURL</code> to begin with <code>https://mcnexus.app/</code>. Standalone apps using their own installer or download pages must read <code>latest_version</code>, <code>release_id</code>, <code>notice.title</code>, and <code>notice.message</code> from the snapshots and open their own URLs instead (or supply a custom <code>fetch_manifest</code> callback).</li>
+</ul>
+<h2 id="5-platforms-build-binary-license">5. Platforms, Build & Binary License</h2>
+<ul>
+  <li><strong>Available today:</strong> macOS Universal (<code>arm64</code> + <code>x86_64</code>) and Windows (<code>x64</code>, <code>x86</code>, <code>arm64</code>). Linux and FFI bindings (Rust, Swift, Python, .NET) are on the <a href="/docs/roadmap/">roadmap</a>.</li>
+  <li><strong>Windows static CRT requirement:</strong> <code>nexkeyruntime.lib</code> is built with <code>/MT</code> (<code>MultiThreaded</code>). Linking with <code>/MD</code> (CMake default) fails with <code>LNK2038</code>. Set this before defining your target:</li>
+</ul>
+<pre><code class="language-cmake">set(CMAKE_MSVC_RUNTIME_LIBRARY &quot;MultiThreaded$&lt;$&lt;CONFIG:Debug&gt;:Debug&gt;&quot;)</code></pre>
+<ul>
+  <li><strong>Binary license (<code>BINARY_LICENSE.md</code>):</strong> linking the compiled SDK binaries is free under the <strong>Community</strong> plan when your product is free to end users (including standalone apps). An active Commercial plan (<code>Start</code>, <code>Pro</code>, or <code>SDK</code>) is required when charging end users. Products linking the binary must include visible attribution to <code>NexKeyRuntime</code> (name and link to <code>https://github.com/ciqueira/NexKeyRuntime</code>) in an About/Credits screen or documentation. See <a href="https://github.com/ciqueira/NexKeyRuntime/blob/main/BINARY_LICENSE.md" target="_blank" rel="noopener noreferrer">BINARY_LICENSE.md</a>.</li>
+</ul>
+<h2 id="6-local-sandbox-validation">6. Local Sandbox Validation</h2>
+<p>Validate Plugin Mode, Standalone Mode, air-gap envelopes, and headless mode without installing DaVinci Resolve or the MCNexus desktop app:</p>
+<ul>
+  <li><strong>Sandbox:</strong> <a href="https://github.com/ciqueira/NexKeyRuntime/tree/main/sandbox" target="_blank" rel="noopener noreferrer">NexKeyRuntime/sandbox</a></li>
+  <li><strong>Examples:</strong> <a href="https://github.com/ciqueira/NexKeyRuntime/tree/main/examples/01-minimal" target="_blank" rel="noopener noreferrer">01-minimal</a> · <a href="https://github.com/ciqueira/NexKeyRuntime/tree/main/examples/02-activation" target="_blank" rel="noopener noreferrer">02-activation</a> · <a href="https://github.com/ciqueira/NexKeyRuntime/tree/main/examples/05-offline" target="_blank" rel="noopener noreferrer">05-offline</a></li>
+</ul>
+<pre><code class="language-bash">./build/bin/nexkeyctl --status --tenant=mcnexus-sandbox --product-file=sandbox/mcnexus-sandbox.nexkeydat
+./build/bin/nexkeyctl --activate --key=2D3CD5-45AEE1-B61D54-86DB2C-7307CD-A7664D08 --tenant=mcnexus-sandbox --product-file=sandbox/mcnexus-sandbox.nexkeydat</code></pre>
+<p>When ready for tenant provisioning and <code>ProductData</code> issuance, send the intake form from the <a href="/docs/developers/">Developer Guide</a> to <!--email_off--><a href="mailto:hello@mcnexus.app">hello@mcnexus.app</a><!--/email_off-->.</p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-main">
+      <div>
+        <img class="footer-logo" src="/assets/brands/mcnexus/nexus-logo.svg?v=__SITE_VERSION__" alt="Nexus" width="494" height="109">
+        <p>Infrastructure for licensing, distribution, and updates.</p>
+        <p>© 2026 Developer <a href="https://www.linkedin.com/in/ciqueira/">Magno Ciqueira</a></p>
+        <div class="footer-social">
+          <a href="https://www.linkedin.com/in/ciqueira/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451c.979 0 1.778-.773 1.778-1.729V1.73C24 .774 23.205 0 22.225 0z"/></svg>
+          </a>
+          <a href="https://www.instagram.com/magnociqueira/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 0C8.74 0 8.333.015 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.74 0 12c0 3.26.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.26-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0 3.675a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"/></svg>
+          </a>
+        </div>
+      </div>
+      <div class="footer-links">
+        <div>
+          <span>Product</span>
+          <a href="/docs/discovery/">Discovery</a>
+          <a href="/#downloads">Download App</a>
+          <a href="/docs/user-guide/">User Guide</a>
+          <!--email_off--><a href="mailto:support@mcnexus.app">Technical Support</a><!--/email_off-->
+          <a href="/docs/faq/">FAQ</a>
+        </div>
+        <div>
+          <span>Platform</span>
+          <a href="/developers/">Developers</a>
+          <a href="/pricing/">Pricing</a>
+          <a href="/docs/continuity/">Continuity</a>
+          <a href="/docs/roadmap/">Roadmap</a>
+        </div>
+        <div>
+          <span>Legal</span>
+          <a href="/terms/">Terms</a>
+          <a href="/privacy/">Privacy</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+  <script src="/assets/scripts/site-nav.js?v=__SITE_VERSION__" defer></script>
+</body>
+</html>

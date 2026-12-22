@@ -8,7 +8,8 @@ This hub is the entry point for integrating products with MCNexus and the `NexKe
 
 ## Developer Guides
 
-- **[Licensing & Activation](developers/LICENSING.md):** OpenKey and Cryptlex backends, embedding `NexKeyRuntime` (`ABI 1.0`), snapshot fields, offline grace window, air-gap files (`.req` / `.lic`), and 4-slot signing keyrings.
+- **[SDK (NexKeyRuntime)](developers/SDK.md):** integrating the `NexKeyRuntime` C/C++ library (`ABI 1.0`, `1.x` series) with OpenKey in Plugin Mode (OFX hot path) and Standalone Mode (native desktop apps, CLIs, render farms, custom launchers, `USER`/`SYSTEM` scope, air-gap, CRT `/MT`, and `BINARY_LICENSE.md`).
+- **[Licensing](developers/LICENSING.md):** pluggable licensing architecture with OpenKey, Cryptlex, external license engines (roadmap), editions, offline windows, air-gap envelopes (`.req` / `.resp`), Render-Safe Archival, and 4-slot signing keyrings.
 - **[Commerce & Fulfillment](developers/COMMERCE.md):** direct Stripe checkout (0% commission), Email OTP / Google / GitHub buyer identity, duplicate-safe fulfillment, in-place edition upgrade (`Demo`/`Trial` to `Full`), and legal acceptance.
 - **[Releases, Rollback & Notices](developers/RELEASES.md):** GitHub Releases packaging, `release-manifest.json`, signed proxy delivery, streaming `SHA256` verification, `stable` vs. `beta` channels, 1-click rollback, and `Updates & Notices`.
 - **[Native DCTL-to-OFX Conversion](developers/DCTL.md):** packaging `.dctl` scripts and 3D LUTs into native Metal/OpenCL `.ofx.bundle` plugins without writing C++, naming/slug conventions, sandbox validation, and publishing free or commercial releases to Discovery.

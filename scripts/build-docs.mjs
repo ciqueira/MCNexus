@@ -39,12 +39,22 @@ const docsConfig = [
     source: { en: "docs/DEVELOPERS.md", pt: "pt-BR/docs/DEVELOPERS.md" },
   },
   {
+    key: "developers-sdk",
+    slug: "docs/developers/sdk",
+    title: { en: "SDK (NexKeyRuntime) · MCNexus", pt: "SDK (NexKeyRuntime) · MCNexus" },
+    description: {
+      en: "Integrate the NexKeyRuntime C/C++ SDK with OpenKey in OFX plugins, standalone native apps, CLIs, render farms, and custom launchers.",
+      pt: "Integre a SDK C/C++ NexKeyRuntime com OpenKey em plugins OFX, apps nativos standalone, CLIs, render farms e distribuidores próprios.",
+    },
+    source: { en: "docs/developers/SDK.md", pt: "pt-BR/docs/developers/SDK.md" },
+  },
+  {
     key: "developers-licensing",
     slug: "docs/developers/licensing",
-    title: { en: "Licensing & SDK · MCNexus", pt: "Licenciamento e SDK · MCNexus" },
+    title: { en: "Licensing · MCNexus", pt: "Licenças · MCNexus" },
     description: {
-      en: "Offline Ed25519 verification, machine binding, lease lifecycle, and C/C++ NexKeyRuntime integration.",
-      pt: "Verificação offline Ed25519, vínculo de máquina, ciclo de lease e integração C/C++ do NexKeyRuntime.",
+      en: "Pluggable licensing architecture with OpenKey, Cryptlex, offline windows, air-gap envelopes, Render-Safe Archival, and 4-slot keyrings.",
+      pt: "Arquitetura plugável de licenças com OpenKey, Cryptlex, janela offline, envelopes air-gap, Render-Safe Archival e keyrings de 4 slots.",
     },
     source: { en: "docs/developers/LICENSING.md", pt: "pt-BR/docs/developers/LICENSING.md" },
   },
@@ -174,6 +184,7 @@ const fileToSlugMap = {
   "discovery.md": "docs/discovery",
   "user_guide.md": "docs/user-guide",
   "developers.md": "docs/developers",
+  "developers/sdk.md": "docs/developers/sdk",
   "developers/licensing.md": "docs/developers/licensing",
   "developers/commerce.md": "docs/developers/commerce",
   "developers/releases.md": "docs/developers/releases",
@@ -203,7 +214,8 @@ const navigationTabs = {
         label: "Developer Guide",
         href: "/docs/developers/",
         children: [
-          { label: "Licensing & SDK", href: "/docs/developers/licensing/" },
+          { label: "SDK (NexKeyRuntime)", href: "/docs/developers/sdk/" },
+          { label: "Licensing", href: "/docs/developers/licensing/" },
           { label: "Commerce & Delivery", href: "/docs/developers/commerce/" },
           { label: "Releases & Notices", href: "/docs/developers/releases/" },
           { label: "DCTL to OFX", href: "/docs/developers/dctl/" },
@@ -232,7 +244,8 @@ const navigationTabs = {
         label: "Guia do Desenvolvedor",
         href: "/pt-BR/docs/developers/",
         children: [
-          { label: "Licenciamento e SDK", href: "/pt-BR/docs/developers/licensing/" },
+          { label: "SDK (NexKeyRuntime)", href: "/pt-BR/docs/developers/sdk/" },
+          { label: "Licenças", href: "/pt-BR/docs/developers/licensing/" },
           { label: "Commerce e Fulfillment", href: "/pt-BR/docs/developers/commerce/" },
           { label: "Releases e Avisos", href: "/pt-BR/docs/developers/releases/" },
           { label: "DCTL para OFX", href: "/pt-BR/docs/developers/dctl/" },
@@ -497,7 +510,7 @@ function parseMarkdown(md, locale, useSiteUtm = false, sourceRelPath = "") {
 
     // Filter redundant GitHub-only navigation / language switcher links
     const isLangSwitcherLine = /^\[English\]\([^)]+\)\s*[·|•]\s*\[Português\]\([^)]+\)$/i.test(trimmed) || /^\[Português\]\([^)]+\)\s*[·|•]\s*\[English\]\([^)]+\)$/i.test(trimmed);
-    const isNavHeaderLine = /^(\[(?:Home|Início|Discovery|User Guide|Guia de Operação|Developers|Desenvolvedores|Developer Guide|Guia do Desenvolvedor|Licensing|Licenciamento|Commerce|Commerce & Delivery|Commerce e Fulfillment|Comércio e Entrega|Releases|DCTL|MIDI|Roadmap|Continuity|Continuidade|FAQ|Termos|Terms|Privacy|Privacidade|Security|Segurança|License|Licença)\]\([^)]+\)\s*[·|•]\s*)+\[(?:Home|Início|Discovery|User Guide|Guia de Operação|Developers|Desenvolvedores|Developer Guide|Guia do Desenvolvedor|Licensing|Licenciamento|Commerce|Commerce & Delivery|Commerce e Fulfillment|Comércio e Entrega|Releases|DCTL|MIDI|Roadmap|Continuity|Continuidade|FAQ|Termos|Terms|Privacy|Privacidade|Security|Segurança|License|Licença)\]\([^)]+\)$/i.test(trimmed);
+    const isNavHeaderLine = /^(\[(?:Home|Início|Discovery|User Guide|Guia de Operação|Developers|Desenvolvedores|Developer Guide|Guia do Desenvolvedor|SDK|Licensing|Licenciamento|Licenças|Commerce|Commerce & Delivery|Commerce e Fulfillment|Comércio e Entrega|Releases|DCTL|MIDI|Roadmap|Continuity|Continuidade|FAQ|Termos|Terms|Privacy|Privacidade|Security|Segurança|License|Licença)\]\([^)]+\)\s*[·|•]\s*)+\[(?:Home|Início|Discovery|User Guide|Guia de Operação|Developers|Desenvolvedores|Developer Guide|Guia do Desenvolvedor|SDK|Licensing|Licenciamento|Licenças|Commerce|Commerce & Delivery|Commerce e Fulfillment|Comércio e Entrega|Releases|DCTL|MIDI|Roadmap|Continuity|Continuidade|FAQ|Termos|Terms|Privacy|Privacidade|Security|Segurança|License|Licença)\]\([^)]+\)$/i.test(trimmed);
     if (isLangSwitcherLine || isNavHeaderLine) {
       continue;
     }

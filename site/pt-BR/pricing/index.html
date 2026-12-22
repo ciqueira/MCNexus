@@ -130,7 +130,7 @@
         <article class="tier">
           <p class="eyebrow">Comercial SDK</p>
           <p class="tier-price">US$39 <span>/ mês</span></p>
-          <p class="tier-condition">US$390 por ano, com dois meses grátis. Núcleo de licenciamento em C/C++ de baixo nível para aplicações nativas, softwares ou distribuidores próprios que gerenciam sua própria UI e entrega (sem App MCNexus). macOS universal, Windows x64 e ARM hoje; Linux e bindings no roadmap.</p>
+          <p class="tier-condition">US$390 por ano, com dois meses grátis. Núcleo de licenciamento em C/C++ de baixo nível para aplicações nativas, softwares ou distribuidores próprios que gerenciam sua própria UI e entrega (sem App MCNexus). macOS universal, Windows x64, x86 e ARM hoje; Linux e bindings no roadmap.</p>
           <ul>
             <li>Ativações ilimitadas e produtos ilimitados</li>
             <li>Ciclo completo online e air-gap via SDK C/C++ <code>NexKeyRuntime</code></li>
@@ -139,7 +139,8 @@
             <li>Consulta de releases e avisos ativos via API da SDK (UI e download pelo integrador)</li>
             <li>Chave de assinatura própria (continuidade), chave de recuperação e keyring de 4 slots</li>
             <li>Render-Safe Archival</li>
-            <li>Binários para macOS universal, Windows x64 e ARM, com <code>nexkeyctl</code> e licença dos binários</li>
+            <li>Binários para macOS universal, Windows x64, x86 e ARM, com <code>nexkeyctl</code> e licença dos binários</li>
+            <li>Portal do Cliente (<a href="https://account.mcnexus.app" target="_blank" rel="noopener noreferrer">account.mcnexus.app</a>) para liberação remota de vagas, pedidos e air-gap</li>
             <li>O integrador constrói a própria interface e distribui o próprio produto; o app desktop MCNexus não entra</li>
             <li>Reunião de onboarding para handoff da SDK + suporte por e-mail (2 dias úteis)</li>
           </ul>
@@ -222,6 +223,20 @@
               <td>incluída (.req / .resp)</td>
             </tr>
             <tr>
+              <th scope="row">Render-Safe Archival</th>
+              <td>não incluído</td>
+              <td>não incluído</td>
+              <td>incluído</td>
+              <td>incluído</td>
+            </tr>
+            <tr>
+              <th scope="row">Portal do Cliente</th>
+              <td>incluído</td>
+              <td>incluído</td>
+              <td>incluído (+ air-gap)</td>
+              <td>incluído (+ air-gap)</td>
+            </tr>
+            <tr>
               <th scope="row">Distribuição</th>
               <td>GitHub Releases (binário compilado ou OSS; instala, atualiza e faz rollback)</td>
               <td>GitHub Releases (instala, atualiza e faz rollback)</td>
@@ -256,7 +271,7 @@
       <p class="table-note">* Checkout Stripe nativo disponível hoje; "0% de comissão" refere-se à taxa da plataforma MCNexus (aplicam-se as taxas padrão do Stripe na sua conta, e o MCNexus não atua como Merchant of Record). Outros checkouts (Lemon Squeezy*, Shopify*, Pix*),
         origens próprias de release (Cloudflare R2*, AWS S3*, GitLab*) e sistemas próprios de licença* estão no roadmap.
         O suporte por e-mail funciona em regime de melhor esforço, sem SLA contratual. Chave própria e keyring de recuperação pertencem
-        aos planos Pro e SDK (<a href="/pt-BR/docs/developers/licensing/">Licenciamento</a> e <a
+        aos planos Pro e SDK (<a href="/pt-BR/docs/developers/licensing/">Licenças</a> e <a
           href="/pt-BR/docs/continuity/">Continuidade</a>).</p>
     </section>
 

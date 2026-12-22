@@ -115,7 +115,7 @@
           <p>O plugin OFX ou pacote DCTL integra a SDK para leitura atômica do recibo local na thread de render,
             exibição de avisos e integração com NexControl MIDI. O aplicativo MCNexus atua em segundo plano cuidando de
             ativação, download, update em 1 clique e rollback, conectado ao Stripe ou ao seu emissor atual.</p>
-          <a class="text-link" href="/pt-BR/docs/developers/licensing/">Licenciamento no plugin →</a>
+          <a class="text-link" href="/pt-BR/docs/developers/sdk/#2-modo-plugin">Integração da SDK no plugin →</a>
         </article>
         <article>
           <p class="eyebrow">No Seu Distribuidor</p>
@@ -131,7 +131,7 @@
           <p>Softwares desktop, ferramentas CLI e nodes de render farm headless integram a SDK de ponta a ponta para
             ativação online ou air-gap, detecção automática de processo sem GUI e verificação local em C/C++. macOS
             universal, Windows x64, x86 e ARM hoje; Linux e bindings FFI no roadmap.</p>
-          <a class="text-link" href="/pt-BR/docs/developers/">Guia do desenvolvedor →</a>
+          <a class="text-link" href="/pt-BR/docs/developers/sdk/#3-modo-standalone">Guia Standalone (Apenas SDK) →</a>
         </article>
       </div>
     </section>
@@ -183,6 +183,48 @@ NexKeyRuntimeLicenseSnapshot snapshot = { <span class="s">sizeof</span>(snapshot
         </div>
       </div>
 
+      <div class="section-heading compact" style="margin-top:48px">
+        <div>
+          <p class="eyebrow">Standalone e Distribuidor Próprio</p>
+          <h3>Ciclo completo sem o aplicativo MCNexus.</h3>
+          <p>Execute chamadas de rede bloqueantes (<code>activate</code>, <code>request_sync</code>,
+            <code>deactivate</code>) em thread de UI ou worker. A SDK usa a stack HTTPS nativa do SO e renova licenças
+            ativas em background.</p>
+        </div>
+      </div>
+
+      <div class="code-grid">
+        <div>
+          <pre class="code-block"><span class="c">/* 1. Configurar escopo, callback e ativar. */</span>
+nexkeyruntime_license_set_scope(license, NEXKEYRUNTIME_SCOPE_USER);
+nexkeyruntime_license_set_metadata(license, <span class="s">"product"</span>, <span class="s">"MeuApp"</span>);
+nexkeyruntime_license_set_metadata(license, <span class="s">"appVersion"</span>, <span class="s">"1.0.0"</span>);
+nexkeyruntime_license_set_callback(license, on_license_status, NULL);
+nexkeyruntime_license_set_license_key(license, user_key);
+nexkeyruntime_license_activate(license);</pre>
+          <p class="code-caption">Use <code>NEXKEYRUNTIME_SCOPE_SYSTEM</code> para recibos compartilhados na máquina em
+            serviços, estações multiusuário ou render farms.</p>
+        </div>
+
+        <div>
+          <pre class="code-block"><span class="c">/* 2. Override headless, sync e devolução de vaga. */</span>
+nexkeyruntime_license_set_headless(license, 1);
+nexkeyruntime_license_request_sync(license, 0);
+nexkeyruntime_license_deactivate(license);</pre>
+          <p class="code-caption">Nodes de render sem GUI operam apenas offline com <code>set_headless(1)</code>. A
+            desativação em autoatendimento preserva o recibo local em caso de erro de política ou servidor.</p>
+        </div>
+
+        <div>
+          <pre class="code-block"><span class="c">/* 3. Requisição air-gap, importação e prova de saída. */</span>
+nexkeyruntime_license_export_activation_request(license, <span class="s">"req.json"</span>);
+nexkeyruntime_license_publish_receipt(license, signed_cert_json);
+nexkeyruntime_license_export_deactivation_proof(license, <span class="s">"proof.json"</span>);</pre>
+          <p class="code-caption"><code>export_deactivation_proof()</code> apaga os recibos locais antes de gravar a
+            prova. Envie o arquivo sem modificação para liberar a vaga.</p>
+        </div>
+      </div>
+
       <div id="dev-sandbox" class="sandbox-card">
         <div class="sandbox-card-icon" aria-hidden="true">
           <svg width="28" height="28" viewBox="0 0 26 26" fill="none">
@@ -196,8 +238,9 @@ NexKeyRuntimeLicenseSnapshot snapshot = { <span class="s">sizeof</span>(snapshot
           <h3>Sandbox da SDK em ambiente isolado.</h3>
           <p>
             Teste a <code>NexKeyRuntime</code> com chaves prontas para <code>Demo</code>, <code>Trial</code> e
-            <code>Full</code> contra o gateway isolado de sandbox, cobrindo o plugin OFX de referência, empacotamento
-            DCTL para OFX, controle MIDI e a CLI <code>nexkeyctl</code>.
+            <code>Full</code> contra o gateway isolado de sandbox. Desenvolvedores standalone validam ativação online,
+            envelopes air-gap e modo headless via <code>nexkeyctl</code>, <code>examples/02-activation</code> e
+            <code>examples/05-offline</code> sem instalar DaVinci Resolve ou o aplicativo desktop MCNexus.
           </p>
         </div>
         <div class="sandbox-card-action">
@@ -209,6 +252,11 @@ NexKeyRuntimeLicenseSnapshot snapshot = { <span class="s">sizeof</span>(snapshot
 
       <div style="margin-top:32px">
         <div class="link-stack">
+          <a href="/pt-BR/docs/developers/sdk/#3-modo-standalone">Guia Standalone (Apenas SDK) <span aria-hidden="true">→</span></a>
+          <a href="https://github.com/ciqueira/NexKeyRuntime/tree/main/examples/02-activation" target="_blank"
+            rel="noopener noreferrer">Exemplo de ativação autônoma <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/ciqueira/NexKeyRuntime/tree/main/examples/05-offline" target="_blank"
+            rel="noopener noreferrer">Exemplo air-gap offline <span aria-hidden="true">↗</span></a>
           <a href="https://github.com/ciqueira/NexKeyRuntime/blob/main/docs/INTEGRATION.md" target="_blank"
             rel="noopener noreferrer">Guia de integração <span aria-hidden="true">↗</span></a>
           <a href="https://github.com/ciqueira/NexKeyRuntime/blob/main/docs/OFFLINE.md" target="_blank"
@@ -234,9 +282,9 @@ NexKeyRuntimeLicenseSnapshot snapshot = { <span class="s">sizeof</span>(snapshot
 
       <div class="capability-cards">
         <article>
-          <h3>Licenciamento Offline e ABI C</h3>
-          <p>A <code>NexKeyRuntime 1.0</code> (macOS universal, Windows <code>x64</code>/<code>x86</code>/<code>ARM</code>) valida certificados Ed25519 offline com transferência self-service, arquivos air-gap <code>.req</code>/<code>.resp</code>, Render-Safe Archival para projetos finalizados e projetos <code>.drp</code>/PowerGrades limpos.</p>
-          <a class="text-link" href="/pt-BR/docs/developers/licensing/">Licenciamento e SDK →</a>
+          <h3>Licenças Offline e ABI C</h3>
+          <p>A <code>NexKeyRuntime</code> (<code>ABI 1.0</code>, série <code>1.x</code>; macOS universal, Windows <code>x64</code>/<code>x86</code>/<code>ARM</code>) valida certificados Ed25519 offline com transferência self-service, envelopes JSON air-gap (<code>.req</code>/<code>.resp</code>), Render-Safe Archival para projetos finalizados e projetos <code>.drp</code>/PowerGrades limpos.</p>
+          <a class="text-link" href="/pt-BR/docs/developers/licensing/">Arquitetura de licenças →</a>
         </article>
         <article>
           <h3>Commerce Direto via Stripe</h3>

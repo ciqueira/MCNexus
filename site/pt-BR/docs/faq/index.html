@@ -60,7 +60,8 @@
       <div class="nav-group">
         <a href="/pt-BR/docs/developers/" class="">Guia do Desenvolvedor</a>
         <div class="nav-sub">
-          <a href="/pt-BR/docs/developers/licensing/" class="">Licenciamento e SDK</a>
+          <a href="/pt-BR/docs/developers/sdk/" class="">SDK (NexKeyRuntime)</a>
+          <a href="/pt-BR/docs/developers/licensing/" class="">Licenças</a>
           <a href="/pt-BR/docs/developers/commerce/" class="">Commerce e Fulfillment</a>
           <a href="/pt-BR/docs/developers/releases/" class="">Releases e Avisos</a>
           <a href="/pt-BR/docs/developers/dctl/" class="">DCTL para OFX</a>
@@ -123,6 +124,10 @@
 <p>Sim. A <code>NexKeyRuntime</code> inclui empacotamento <strong>DCTL para OFX</strong> (convertendo scripts <code>.dctl</code> e LUTs 3D em plugins <code>.ofx.bundle</code> nativos Metal/OpenCL sem programar C++) e o <strong>NexControl</strong> para mapeamento físico de hardware MIDI direto nos parâmetros, sem captura de mouse nem automação por resolução de tela. Veja <a href="/pt-BR/docs/developers/dctl/">DCTL para OFX</a> e <a href="/pt-BR/docs/developers/midi/">Controle MIDI</a>.</p>
 <h3 id="mantenho-controle-sobre-chaves-de-assinatura-e-continuidade">Mantenho controle sobre chaves de assinatura e continuidade?</h3>
 <p>Sim. Nos planos Pro e SDK, o desenvolvedor gera e guarda suas próprias chaves offline de assinatura e recuperação (keyring de 4 slots com rotação sem quebra), e as estações já ativadas continuam operando offline durante qualquer interrupção do servidor. Veja <a href="/pt-BR/docs/continuity/">Continuidade e Recuperação</a>.</p>
+<h3 id="posso-usar-a-nexkeyruntime-em-app-standalone-cli-ou-render-farm-fora-de-ofx">Posso usar a NexKeyRuntime em app standalone, CLI ou render farm fora de OFX?</h3>
+<p>Sim. A <code>NexKeyRuntime</code> (<code>ABI 1.0</code>, série <code>1.x</code>) opera sem o aplicativo desktop MCNexus em macOS universal e Windows <code>x64</code>, <code>x86</code> e <code>ARM</code>, com transporte HTTPS nativo do SO, escopos <code>USER</code>/<code>SYSTEM</code>, override headless e envelopes JSON air-gap. Softwares gratuitos podem linkar o binário no plano Comunidade; softwares pagos exigem plano Comercial ativo, com atribuição visível conforme <a href="https://github.com/ciqueira/NexKeyRuntime/blob/main/BINARY_LICENSE.md" target="_blank" rel="noopener noreferrer">BINARY_LICENSE.md</a>. Veja <a href="/pt-BR/docs/developers/sdk/#3-modo-standalone">SDK (NexKeyRuntime)</a>.</p>
+<h3 id="o-que-fica-sob-minha-responsabilidade-no-plano-comercial-sdk">O que fica sob minha responsabilidade no plano Comercial SDK?</h3>
+<p>Você constrói a UI de ativação e status (GUI ou CLI), empacotamento e instalador, download e instalação de updates e renderização de avisos. A SDK e o backend entregam verificação de licença, transporte HTTPS nativo, envelopes air-gap, modo headless, Stripe Commerce direto (0% de comissão), Portal do Cliente (<code>account.mcnexus.app</code>), keyring de 4 slots e chaves de recuperação.</p>
     </article>
   </main>
 
