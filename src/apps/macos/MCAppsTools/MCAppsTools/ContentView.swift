@@ -686,6 +686,9 @@ struct ContentView: View {
 
                 await checkForAppUpdate()
             } else {
+                if licenseSyncState == .syncing {
+                    licenseSyncState = .idle
+                }
                 await refreshLicensesFromSDKSilently(suppressNotifications: false)
             }
             startBackgroundRefreshTimers()
@@ -2922,8 +2925,10 @@ struct ContentView: View {
             licenseSyncState = .idle
         } else if Self.sessionLastSuccessfulSyncDate != nil {
             licenseSyncState = .synced
-        } else {
+        } else if networkMonitor.isConnected {
             licenseSyncState = .syncing
+        } else {
+            licenseSyncState = .idle
         }
         licenseSyncNotice = nil
 
@@ -2940,6 +2945,9 @@ struct ContentView: View {
         if !force,
            let lastAttempt = Self.sessionLastLicenseRefreshAttemptDate,
            now.timeIntervalSince(lastAttempt) < Self.minimumBackendRefreshInterval {
+            if licenseSyncState == .syncing {
+                licenseSyncState = Self.sessionLastSuccessfulSyncDate != nil ? .synced : .idle
+            }
             return
         }
 
