@@ -437,7 +437,7 @@ namespace MCAppsTools
                     ?? Context(productId, variant, productName);
                 if (context is null)
                 {
-                    return (Context: (NexKeyHandleContext?)null, BeforeSignal: 0, RequestResult: NexKeyRuntimeResult.InvalidConfig, PrevValidUntil: 0L, PrevLastSyncedAt: 0L);
+                    return (Context: (NexKeyHandleContext?)null, BeforeSignal: 0, RequestResult: NexKeyRuntimeResult.InvalidConfig, PrevValidUntil: 0L, PrevLastSyncedAt: 0L, ImmediatelyDone: false);
                 }
 
                 if (!string.IsNullOrWhiteSpace(licenseKey))
@@ -449,7 +449,24 @@ namespace MCAppsTools
                 NexKeyRuntimeNative.nexkeyruntime_license_get_snapshot(context.Handle, ref prevSnap);
                 var before = context.SnapshotSyncSignal();
                 var reqResult = NexKeyRuntimeNative.nexkeyruntime_license_request_sync(context.Handle, 1);
-                return (Context: (NexKeyHandleContext?)context, BeforeSignal: before, RequestResult: reqResult, PrevValidUntil: prevSnap.offline_valid_until, PrevLastSyncedAt: prevSnap.last_synced_at);
+                var immediatelyDone = false;
+                if (reqResult == NexKeyRuntimeResult.Ok)
+                {
+                    var postSnap = NexKeyRuntimeLicenseSnapshot.Create();
+                    if (NexKeyRuntimeNative.nexkeyruntime_license_get_snapshot(context.Handle, ref postSnap) == NexKeyRuntimeResult.Ok)
+                    {
+                        var nowEpoch = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                        var renewed = postSnap.last_synced_at > prevSnap.last_synced_at
+                            || postSnap.offline_valid_until > prevSnap.offline_valid_until
+                            || (postSnap.sync_after > prevSnap.sync_after && nowEpoch < postSnap.sync_after);
+                        var terminal = postSnap.status is NexKeyRuntimeLicenseStatus.Suspended
+                            or NexKeyRuntimeLicenseStatus.Revoked
+                            or NexKeyRuntimeLicenseStatus.Expired
+                            or NexKeyRuntimeLicenseStatus.ActivationRemoved;
+                        immediatelyDone = renewed || (terminal && postSnap.status != prevSnap.status);
+                    }
+                }
+                return (Context: (NexKeyHandleContext?)context, BeforeSignal: before, RequestResult: reqResult, PrevValidUntil: prevSnap.offline_valid_until, PrevLastSyncedAt: prevSnap.last_synced_at, ImmediatelyDone: immediatelyDone);
             }).ConfigureAwait(false);
 
             if (initial.Context is null)
@@ -460,7 +477,7 @@ namespace MCAppsTools
             var observedSignal = initial.BeforeSignal;
             var didRetryShort = false;
 
-            if (initial.RequestResult == NexKeyRuntimeResult.Ok)
+            if (initial.RequestResult == NexKeyRuntimeResult.Ok && !initial.ImmediatelyDone)
             {
                 while (DateTimeOffset.UtcNow < deadline && !cancellationToken.IsCancellationRequested)
                 {
@@ -654,7 +671,9 @@ namespace MCAppsTools
                 }
 
                 var nowEpoch = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-                if (snapshot.sync_after <= 0 || nowEpoch < snapshot.sync_after)
+                var syncDue = snapshot.sync_after > 0 && nowEpoch >= snapshot.sync_after;
+                var offlineExpired = snapshot.offline_valid_until > 0 && nowEpoch >= snapshot.offline_valid_until;
+                if (!syncDue && !offlineExpired)
                 {
                     return false;
                 }
@@ -735,6 +754,12 @@ namespace MCAppsTools
                 {
                     var result = NexKeyRuntimeNative.nexkeyruntime_license_request_sync(context.Handle, 0);
                     context.FinishKeystoreSeedSync(result == NexKeyRuntimeResult.Ok);
+                    if (result == NexKeyRuntimeResult.Ok)
+                    {
+                        var tenantId = context.Entry.TenantId;
+                        var variant = context.Entry.Variant;
+                        _ = Task.Run(() => OnLicenseSynced?.Invoke(tenantId, variant));
+                    }
                 }
                 finally
                 {

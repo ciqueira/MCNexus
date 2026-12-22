@@ -665,17 +665,11 @@ struct ContentView: View {
         .task {
             loadCachedLicensesFromStorage()
             await reconcileLocalLicenseState()
-            let isOnlineAtBoot = networkMonitor.isConnected
-            await refreshLicensesFromSDKSilently(suppressNotifications: isOnlineAtBoot)
+            let isOnlineAtBoot = await networkMonitor.waitForInitialStatus()
             lastSuccessfulLicenseSyncDate = Self.sessionLastSuccessfulSyncDate
             if isOnlineAtBoot {
+                await refreshAndResyncOnlineSDKSilently()
                 await workflowCoordinator.warmUpBackend()
-                let resynced = await workflowCoordinator.resyncDueNexKeyLicenses(activeLicenses, force: false, timeout: 5.0)
-                if resynced != activeLicenses {
-                    activeLicenses = resynced
-                }
-                await refreshLicensesFromSDKSilently()
-                await workflowCoordinator.ensurePollerAndSyncIfDue(activeLicenses)
 
                 let shouldSync: Bool
                 if let lastSync = Self.sessionLastSuccessfulSyncDate {
@@ -691,6 +685,8 @@ struct ContentView: View {
                 }
 
                 await checkForAppUpdate()
+            } else {
+                await refreshLicensesFromSDKSilently(suppressNotifications: false)
             }
             startBackgroundRefreshTimers()
         }
@@ -709,9 +705,10 @@ struct ContentView: View {
                 lastActiveSyncDate = now
                 Task {
                     if networkMonitor.isConnected && networkDebounceTask == nil {
-                        await workflowCoordinator.ensurePollerAndSyncIfDue(activeLicenses)
+                        await refreshAndResyncOnlineSDKSilently()
+                    } else {
+                        await refreshLicensesFromSDKSilently()
                     }
-                    await refreshLicensesFromSDKSilently()
                 }
             }
         }
@@ -752,7 +749,7 @@ struct ContentView: View {
                     guard !Task.isCancelled else { return }
                     networkDebounceTask = nil
                     resumeBackgroundRefreshTimersIfVisible()
-                    await refreshLicensesFromSDKSilently()
+                    await refreshAndResyncOnlineSDKSilently()
                 }
             }
         }
@@ -3052,10 +3049,11 @@ struct ContentView: View {
                 Self.sessionLastSuccessfulSyncDate = Date()
                 licenseRetryCooldownRemaining = 0
                 clearTransientErrors()
-            case .fallback(let licenses, let notice):
+            case .fallback(let licenses, _):
+                // Background refresh failure degrades calmly to existing saved data (D1 / CUJ 1)
                 refreshed = licenses
-                licenseSyncState = .failed
-                licenseSyncNotice = notice
+                licenseSyncState = .idle
+                licenseSyncNotice = nil
             }
         }
 
@@ -3094,6 +3092,28 @@ struct ContentView: View {
         } else {
             selectedLicenseID = merged.first?.id
         }
+    }
+
+    private func refreshAndResyncOnlineSDKSilently() async {
+        let initial = activeLicenses
+        guard !initial.isEmpty else { return }
+        if isActivatingNewLicense || !installationStepStatuses.isEmpty { return }
+
+        let snapshot = await workflowCoordinator.reconcileLocalLicenseState(initial)
+        let (sdkSnapshot, _) = await workflowCoordinator.refreshFromSDKOnly(snapshot)
+        let resynced = await workflowCoordinator.resyncDueNexKeyLicenses(sdkSnapshot, force: false, timeout: 5.0)
+
+        offlineClockNow = Date().timeIntervalSince1970
+        let merged = mergeRefreshResult(
+            refreshed: resynced,
+            snapshot: initial,
+            current: activeLicenses
+        )
+        if merged != activeLicenses {
+            activeLicenses = merged
+            saveLicenses()
+        }
+        evaluateOfflineWindowNotifications(for: activeLicenses)
     }
 
     private func refreshLicensesFromSDKSilently(suppressNotifications: Bool = false) async {

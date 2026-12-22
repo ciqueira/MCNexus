@@ -174,11 +174,9 @@ final class AppNotificationService: NSObject, UNUserNotificationCenterDelegate {
         status: OfflineWindowStatus
     ) {
         if status == .normal {
-            if let validUntil = offlineValidUntil, validUntil > 0 {
-                generationByLicense[licenseIdentifier, default: 0] += 1
-                clearDeliveredNotifications(for: licenseIdentifier, validUntil: validUntil)
-                ledger.clearState(for: licenseIdentifier)
-            }
+            generationByLicense[licenseIdentifier, default: 0] += 1
+            clearDeliveredNotifications(for: licenseIdentifier, validUntil: offlineValidUntil)
+            ledger.clearState(for: licenseIdentifier)
             return
         }
 

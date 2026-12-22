@@ -80,7 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1800))
                 if Task.isCancelled { break }
-                await self?.evaluateOfflineWindowsInBackground()
+                await self?.evaluateOfflineWindowsInBackground(resyncIfOnline: true)
             }
         }
     }

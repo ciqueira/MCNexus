@@ -319,6 +319,46 @@ struct OfflineWindowAndNotificationTests {
         assert(ledgerAfterRestart.recordedValidUntil(for: licenseId) == nil, "clearState must remove persisted entry")
     }
 
+    @MainActor
+    private static func testNormalStatusClearsLedgerWhenValidUntilIsNil() {
+        let suiteName = "com.mcnexus.tests.offlineNotification.normalClear.\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suiteName) else {
+            assert(false, "Failed to create isolated UserDefaults suite")
+            return
+        }
+        defer {
+            defaults.removePersistentDomain(forName: suiteName)
+        }
+
+        let licenseId = OfflineNotificationLedger.hashedLicenseIdentifier(
+            tenantId: "tenant-1",
+            rawKey: "KEY-CLEAR-NIL",
+            fallbackId: UUID()
+        )
+        let ledger = OfflineNotificationLedger(userDefaults: defaults)
+        let service = AppNotificationService(ledger: ledger)
+
+        ledger.markNotified(for: licenseId, offlineValidUntil: 1_702_592_000, stage: .warning)
+        assert(ledger.recordedValidUntil(for: licenseId) == 1_702_592_000, "Expected seeded ledger entry")
+
+        service.evaluateOfflineWindowNotification(
+            licenseIdentifier: licenseId,
+            productName: "ColorEqualizer",
+            offlineValidUntil: nil,
+            status: .normal
+        )
+        assert(ledger.recordedValidUntil(for: licenseId) == nil, "Normal status with nil offlineValidUntil must clear ledger")
+
+        ledger.markNotified(for: licenseId, offlineValidUntil: 1_702_592_000, stage: .finalWarning)
+        service.evaluateOfflineWindowNotification(
+            licenseIdentifier: licenseId,
+            productName: "ColorEqualizer",
+            offlineValidUntil: 0,
+            status: .normal
+        )
+        assert(ledger.recordedValidUntil(for: licenseId) == nil, "Normal status with zero offlineValidUntil must clear ledger")
+    }
+
     static func main() {
         testOnlineNormalDoesNotWarn()
         testThirtyDayWindowTransitions()
@@ -327,6 +367,9 @@ struct OfflineWindowAndNotificationTests {
         testMissingIssuedAtFallbackUsesThreeDayCap()
         testFormattingCopy()
         testNotificationLedgerAntiSpamAndReset()
+        MainActor.assumeIsolated {
+            testNormalStatusClearsLedgerWhenValidUntilIsNil()
+        }
         print("PASS: OfflineWindowAndNotificationTests (all assertions passed)")
     }
 }

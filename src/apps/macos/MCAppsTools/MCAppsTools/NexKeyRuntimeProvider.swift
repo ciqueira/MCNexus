@@ -394,6 +394,7 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
             let requestResult: NexKeyRuntimeResult
             let previousValidUntil: Int64
             let previousLastSyncedAt: Int64
+            let immediatelyDone: Bool
         }
 
         let initial: InitialSyncState? = await withCheckedContinuation { continuation in
@@ -410,12 +411,29 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
                 _ = nexkeyruntime_license_get_snapshot(context.handle, &prevSnap)
                 let before = context.syncSignal.snapshot()
                 let reqResult = nexkeyruntime_license_request_sync(context.handle, 1)
+                var immediatelyDone = false
+                if reqResult == NEXKEYRUNTIME_OK {
+                    var postSnap = NexKeyRuntimeLicenseSnapshot()
+                    postSnap.struct_size = MemoryLayout<NexKeyRuntimeLicenseSnapshot>.size
+                    if nexkeyruntime_license_get_snapshot(context.handle, &postSnap) == NEXKEYRUNTIME_OK {
+                        let nowEpoch = Int64(Date().timeIntervalSince1970)
+                        let renewed = postSnap.last_synced_at > prevSnap.last_synced_at
+                            || postSnap.offline_valid_until > prevSnap.offline_valid_until
+                            || (postSnap.sync_after > prevSnap.sync_after && nowEpoch < postSnap.sync_after)
+                        let terminal = postSnap.status == NEXKEYRUNTIME_LICENSE_SUSPENDED
+                            || postSnap.status == NEXKEYRUNTIME_LICENSE_REVOKED
+                            || postSnap.status == NEXKEYRUNTIME_LICENSE_EXPIRED
+                            || postSnap.status == NEXKEYRUNTIME_LICENSE_ACTIVATION_REMOVED
+                        immediatelyDone = renewed || (terminal && postSnap.status != prevSnap.status)
+                    }
+                }
                 continuation.resume(returning: InitialSyncState(
                     context: context,
                     beforeSignal: before,
                     requestResult: reqResult,
                     previousValidUntil: prevSnap.offline_valid_until,
-                    previousLastSyncedAt: prevSnap.last_synced_at
+                    previousLastSyncedAt: prevSnap.last_synced_at,
+                    immediatelyDone: immediatelyDone
                 ))
             }
         }
@@ -424,7 +442,7 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
         var observedSignal = initial.beforeSignal
         var didRetryShort = false
 
-        if initial.requestResult == NEXKEYRUNTIME_OK {
+        if initial.requestResult == NEXKEYRUNTIME_OK && !initial.immediatelyDone {
             while Date() < deadline && !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(50))
                 if Task.isCancelled { break }
@@ -719,7 +737,9 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
                 }
 
                 let nowEpoch = Int64(Date().timeIntervalSince1970)
-                guard snapshot.sync_after > 0, nowEpoch >= snapshot.sync_after else {
+                let syncDue = snapshot.sync_after > 0 && nowEpoch >= snapshot.sync_after
+                let offlineExpired = snapshot.offline_valid_until > 0 && nowEpoch >= snapshot.offline_valid_until
+                guard syncDue || offlineExpired else {
                     continuation.resume(returning: false)
                     return
                 }
@@ -843,9 +863,23 @@ final class NexKeyRuntimeProvider: LicenseProvider, @unchecked Sendable {
 
     private func triggerKeystoreSeedSyncIfNeeded(for ctx: NexKeyHandleContext) {
         guard ctx.beginKeystoreSeedSync() else { return }
+        let tenantId = ctx.entry.tenantId
+        let variant = ctx.entry.variant
         DispatchQueue.global(qos: .utility).async {
             let result = nexkeyruntime_license_request_sync(ctx.handle, 0)
             ctx.finishKeystoreSeedSync(succeeded: result == NEXKEYRUNTIME_OK)
+            if result == NEXKEYRUNTIME_OK {
+                DispatchQueue.main.async {
+                    NotificationCenter.default.post(
+                        name: .nexKeyLicenseDidSync,
+                        object: nil,
+                        userInfo: [
+                            "tenantId": tenantId,
+                            "variant": variant
+                        ]
+                    )
+                }
+            }
         }
     }
 

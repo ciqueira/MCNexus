@@ -13,6 +13,7 @@ namespace MCAppsTools.Services
     {
         private const string AppUserModelId = "MagnoCiqueira.MCNexus";
         private const string ToastGroup = "offline-grace";
+        private const long ExpiredFallbackValidUntilSentinel = 1L;
         private static readonly TimeSpan ToastExpiration = TimeSpan.FromHours(24);
 
         public static AppNotificationService Shared { get; } = new();
@@ -36,9 +37,7 @@ namespace MCAppsTools.Services
             OfflineWindowStatus status)
         {
             if (string.IsNullOrWhiteSpace(licenseIdentifier) ||
-                string.IsNullOrWhiteSpace(productName) ||
-                !offlineValidUntil.HasValue ||
-                offlineValidUntil.Value <= 0)
+                string.IsNullOrWhiteSpace(productName))
             {
                 return;
             }
@@ -59,10 +58,24 @@ namespace MCAppsTools.Services
                     return;
                 }
 
+                long effectiveValidUntil;
+                if (offlineValidUntil.HasValue && offlineValidUntil.Value > 0)
+                {
+                    effectiveValidUntil = offlineValidUntil.Value;
+                }
+                else if (status.Kind == OfflineWindowStatusKind.Expired)
+                {
+                    effectiveValidUntil = ExpiredFallbackValidUntilSentinel;
+                }
+                else
+                {
+                    return;
+                }
+
                 OfflineNotificationStage? stage;
                 try
                 {
-                    stage = _ledger.StageToNotify(licenseIdentifier, offlineValidUntil.Value, status);
+                    stage = _ledger.StageToNotify(licenseIdentifier, effectiveValidUntil, status);
                 }
                 catch (Exception ex)
                 {
@@ -72,10 +85,6 @@ namespace MCAppsTools.Services
 
                 if (!stage.HasValue)
                 {
-                    if (status.Kind == OfflineWindowStatusKind.Normal)
-                    {
-                        TryRemoveToastHistory(licenseIdentifier);
-                    }
                     return;
                 }
 
@@ -109,7 +118,7 @@ namespace MCAppsTools.Services
                     };
 
                     notifier.Show(toast);
-                    _ledger.MarkNotified(licenseIdentifier, offlineValidUntil.Value, stage.Value);
+                    _ledger.MarkNotified(licenseIdentifier, effectiveValidUntil, stage.Value);
                 }
                 catch (Exception ex)
                 {

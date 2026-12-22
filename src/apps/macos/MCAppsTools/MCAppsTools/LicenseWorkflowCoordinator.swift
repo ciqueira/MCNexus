@@ -94,42 +94,6 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
         await licenseBackend.warmUp()
     }
 
-    func ensurePollerAndSyncIfDue(_ licenses: [PluginLicenseItem]) async {
-        for license in licenses where !license.isRevoked && license.lifecycleState != .deactivating {
-            guard license.runtime == .nexkeyRuntimeV1,
-                  let key = license.lastKnownLicenseKey ?? license.activatedLicenseKey else {
-                continue
-            }
-
-            var product = license.resolvedProduct
-            if product.resolvedVariant == nil,
-               let receipt = NexKeyReceiptInspector.deduceReceipt(
-                    for: license.tenantId ?? product.productID,
-                    productName: license.pluginName) {
-                product = AppProduct(
-                    name: product.name,
-                    productID: product.productID,
-                    purchaseURL: product.purchaseURL,
-                    variant: receipt.variant
-                )
-            }
-
-            guard let provider = runtimeRouter.provider(for: license.runtime),
-                  await provider.adoptLocalActivation(
-                    key: key,
-                    activationId: license.activationId,
-                    for: product) else {
-                continue
-            }
-
-            _ = await provider.ensurePollerAndSyncIfDue(
-                key: key,
-                activationId: license.activationId,
-                for: product
-            )
-        }
-    }
-
     /// Latest published client release for the current platform, or nil when
     /// the backend is unreachable. Best-effort by contract: callers should
     /// treat nil as "no update" without surfacing errors.
@@ -486,7 +450,7 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
                         for: product
                     )
                     guard adopted else { return }
-                    if force || license.isOfflineGraceExpired {
+                    if force || license.isOfflineGraceExpired || license.offlineWindowStatus(at: now) != .normal {
                         _ = await provider.syncActivation(product: product, key: key, force: true, timeout: timeout)
                     } else {
                         _ = await provider.ensurePollerAndSyncIfDue(key: key, activationId: license.activationId, for: product)
@@ -511,8 +475,12 @@ final class LicenseWorkflowCoordinator: @unchecked Sendable {
         }
 
         var refreshed = currentLicenses
-        if forceSDKSync && allowsBackendSync {
-            refreshed = await resyncDueNexKeyLicenses(refreshed, force: true, timeout: sdkSyncTimeout)
+        if allowsBackendSync {
+            refreshed = await resyncDueNexKeyLicenses(
+                refreshed,
+                force: forceSDKSync,
+                timeout: forceSDKSync ? sdkSyncTimeout : 5.0
+            )
         }
         var sdkStatusesByKey: [String: LicenseValidationStatus] = [:]
         var backendRequests: [LicenseBackendSyncRequest] = []

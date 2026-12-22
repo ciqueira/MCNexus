@@ -514,6 +514,10 @@ namespace MCAppsTools
                     {
                         return;
                     }
+                    if (IsNetworkAvailable)
+                    {
+                        await ResyncDueNexKeyLicensesAsync(force: false, timeout: TimeSpan.FromSeconds(5));
+                    }
                     await RefreshLicensesFromSdkSilentlyAsync();
                 });
             }
@@ -593,19 +597,23 @@ namespace MCAppsTools
 
         private async Task RunAppActivatedSdkRefreshAsync()
         {
-            await EnsurePollerAndSyncIfDueAsync();
+            await ResyncDueNexKeyLicensesAsync(force: false, timeout: TimeSpan.FromSeconds(5));
             await RefreshLicensesFromSdkSilentlyAsync();
         }
 
-        private async Task EnsurePollerAndSyncIfDueAsync()
+        private async Task ResyncDueNexKeyLicensesAsync(bool force, TimeSpan timeout)
         {
+            var nowEpoch = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            var toForceSync = new List<(PluginLicenseItem License, NexKeyRuntimeProvider Provider)>();
+
             foreach (var license in Licenses.ToList())
             {
                 if (!Licenses.Contains(license) ||
                     license.Runtime != LicenseRuntime.NexkeyRuntimeV1 ||
                     license.IsRevoked ||
                     license.IsCredentialMissing ||
-                    license.LifecycleState is PluginLifecycleState.Activating or PluginLifecycleState.Deactivating)
+                    license.LifecycleState is PluginLifecycleState.Activating or PluginLifecycleState.Deactivating ||
+                    !_storageService.KeyFileExists(license.Id))
                 {
                     continue;
                 }
@@ -649,13 +657,47 @@ namespace MCAppsTools
                     }
                 }
 
-                _ = await provider.EnsurePollerAndSyncIfDueAsync(
-                    license.ProductId,
-                    license.DisplayKey,
-                    license.ActivationId,
-                    license.Variant,
-                    license.PluginName);
+                var localStatus = await provider.ValidateAsync(license.ProductId, license.ProductData, license.Variant, license.PluginName);
+                var info = await provider.GetLicenseInfoAsync(license.ProductId, license.DisplayKey, license.Variant, license.PluginName);
+                var evalStatus = OfflineWindowStatusEvaluator.Evaluate(
+                    nowEpoch,
+                    info?.OfflineSyncAfter,
+                    info?.OfflineValidUntil,
+                    info?.OfflineIssuedAt);
+                var isExpired = localStatus == SdkLicenseStatus.OfflineGraceExpired ||
+                                evalStatus.Kind == OfflineWindowStatusKind.Expired;
+
+                if ((force || isExpired || evalStatus.Kind != OfflineWindowStatusKind.Normal) &&
+                    provider is NexKeyRuntimeProvider nexKeyProvider)
+                {
+                    toForceSync.Add((license, nexKeyProvider));
+                }
+                else if (info?.OfflineSyncAfter > 0 && nowEpoch > info.OfflineSyncAfter.Value)
+                {
+                    _ = await provider.EnsurePollerAndSyncIfDueAsync(
+                        license.ProductId,
+                        license.DisplayKey,
+                        license.ActivationId,
+                        license.Variant,
+                        license.PluginName);
+                }
             }
+
+            if (toForceSync.Count == 0)
+            {
+                return;
+            }
+
+            using var cts = new CancellationTokenSource(timeout);
+            await Task.WhenAll(toForceSync.Select(entry => entry.Provider.SyncActivationAsync(
+                entry.License.ProductId,
+                entry.License.ProductData,
+                entry.License.Variant,
+                entry.License.DisplayKey,
+                entry.License.PluginName,
+                force: true,
+                timeout: timeout,
+                cancellationToken: cts.Token)));
         }
 
         private async Task RefreshLicensesFromSdkSilentlyAsync()
@@ -2455,7 +2497,7 @@ namespace MCAppsTools
             }
             _lastAutoReconnectSyncTime = now;
 
-            await EnsurePollerAndSyncIfDueAsync();
+            await ResyncDueNexKeyLicensesAsync(force: false, timeout: TimeSpan.FromSeconds(5));
             await RefreshLicensesFromSdkSilentlyAsync();
         }
 
@@ -2479,6 +2521,14 @@ namespace MCAppsTools
             var sdkRenewedAny = false;
             try
             {
+                if (!force &&
+                    (string.Equals(trigger, "startup", StringComparison.Ordinal) ||
+                     string.Equals(trigger, "heartbeat", StringComparison.Ordinal)))
+                {
+                    await ResyncDueNexKeyLicensesAsync(force: false, timeout: TimeSpan.FromSeconds(5));
+                    await RefreshLicensesFromSdkSilentlyAsync();
+                }
+
                 var items = new List<SyncBatchItemDto>();
                 var checkItems = new List<ReleasesCheckItemDto>();
                 // This loop awaits the local runtime several times. Keep the
