@@ -17,12 +17,11 @@ Feche os aplicativos host de OFX, como o DaVinci Resolve, antes de instalar, atu
 
 ## 2. Instalação do MCNexus
 
-Utilize os links oficiais disponíveis no [repositório MCNexus](https://github.com/ciqueira/MCNexus). No Windows, a instalação pela <a href="https://apps.microsoft.com/detail/9n1qqt1xc825?hl=pt-BR&gl=BR" target="_blank" rel="noopener noreferrer">Microsoft Store</a> é recomendada. Um instalador `.exe` direto também está disponível no GitHub. No macOS, baixe o `.dmg` oficial pelo GitHub.
+Utilize os links oficiais disponíveis no [repositório MCNexus](https://github.com/ciqueira/MCNexus). No Windows, instale pela <a href="https://apps.microsoft.com/detail/9n1qqt1xc825?hl=pt-BR&gl=BR" target="_blank" rel="noopener noreferrer">Microsoft Store</a> (canal oficial). No macOS, baixe o `.dmg` oficial pelo GitHub.
 
 ### Avisos importantes
 
 - A versão oficial para macOS é assinada com certificado Apple Developer ID e notarizada pela Apple. Na primeira abertura, o macOS exibe apenas a confirmação padrão para aplicativos baixados da internet.
-- O instalador direto para Windows pode apresentar um alerta do Microsoft Defender SmartScreen porque ainda não possui assinatura de código.
 - Não utilize instaladores enviados por terceiros.
 
 No Windows, determinadas operações podem solicitar privilégios administrativos. No macOS, o sistema pode solicitar autorização equivalente.
@@ -59,7 +58,7 @@ O estado exibido pelo MCNexus ajuda a identificar a próxima ação:
 - **Indisponível:** não há uma ativação disponível ou a licença não pode ser utilizada naquele momento.
 - **Corrompida ou com problema local:** os dados armazenados localmente não puderam ser validados.
 
-O texto exato pode variar entre versões. Ao solicitar suporte, informe o estado mostrado e utilize a função de copiar diagnósticos, quando disponível.
+O texto exato pode variar entre versões. Ao solicitar suporte, informe o estado exibido, a versão do sistema operacional, a versão do MCNexus e a versão do plugin.
 
 ## 6. Ações de licença e plugin
 
@@ -84,9 +83,7 @@ Quando o computador anterior ainda está acessível:
 
 Para evitar abuso, as licenças costumam permitir até 5 desativações em autoatendimento a cada 30 dias (o limite pode variar conforme o produto). Se ele for atingido, a ativação atual continua funcionando normalmente na máquina; entre em contato com o suporte em casos excepcionais.
 
-Quando a máquina anterior não estiver acessível (por perda, falha de hardware ou formatação), abra o formulário de [problema de ativação](https://github.com/ciqueira/MCNexus/issues/new?template=activation_problem.yml). Informe somente os últimos quatro caracteres da chave se uma referência for necessária.
-
-O gerenciamento remoto e totalmente self-service de ativações ainda está no [Roadmap](ROADMAP.md).
+Quando a máquina anterior não estiver acessível (por perda, falha de hardware ou formatação), acesse o [Account Portal](https://account.mcnexus.app) para liberar a ativação remotamente. Em casos excepcionais, abra o formulário de [problema de ativação](https://github.com/ciqueira/MCNexus/issues/new?template=activation_problem.yml) e informe somente os últimos quatro caracteres da chave se uma referência for necessária.
 
 ## 8. Atualizações e sincronização em segundo plano
 
@@ -118,7 +115,7 @@ Falhas de instalação, atualização ou rollback podem apresentar as ações de
 - confirme que o sistema concedeu as permissões solicitadas;
 - evite executar duas operações sobre o mesmo plugin simultaneamente.
 
-Se a falha persistir, copie os diagnósticos antes de fechar o MCNexus.
+Se a falha persistir, anote a mensagem de erro exata antes de fechar o MCNexus.
 
 ## 11. Remoção e desinstalação
 
@@ -145,8 +142,8 @@ Antes de abrir o chamado, reúna:
 - ação executada;
 - resultado esperado e comportamento observado;
 - mensagem exibida;
-- diagnósticos copiados pelo aplicativo, quando disponíveis.
+- passos relevantes para reproduzir o problema.
 
-O GitHub Issues é público e indexado por mecanismos de busca. Remova nomes, endereços de e-mail, caminhos de usuário e outros dados pessoais do diagnóstico. Chaves de licença completas não devem ser publicadas.
+O GitHub Issues é público e indexado por mecanismos de busca. Remova nomes, endereços de e-mail, caminhos de usuário e outros dados pessoais. Chaves de licença completas não devem ser publicadas.
 
 Solicitações de acesso, correção ou exclusão de dados pessoais devem ser enviadas de forma privada para [hello@mcnexus.app](mailto:hello@mcnexus.app).

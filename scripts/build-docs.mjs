@@ -53,8 +53,8 @@ const docsConfig = [
     slug: "docs/developers/commerce",
     title: { en: "Commerce, Checkout & Delivery · MCNexus", pt: "Commerce e Fulfillment · MCNexus" },
     description: {
-      en: "Stripe Connect payouts, Merchant of Record options, webhooks, and automatic post-purchase license provisioning.",
-      pt: "Repasses via Stripe Connect, opções de Merchant of Record, webhooks e entrega automática de licenças.",
+      en: "Direct Stripe checkout (0% platform commission), subscriptions, multi-seat licensing, webhooks, and automatic post-purchase license delivery.",
+      pt: "Checkout direto no Stripe (0% de comissão da plataforma), assinaturas, licenciamento multi-seat, webhooks e entrega automática de licenças.",
     },
     source: { en: "docs/developers/COMMERCE.md", pt: "pt-BR/docs/developers/COMMERCE.md" },
   },

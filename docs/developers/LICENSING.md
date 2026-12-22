@@ -25,18 +25,18 @@ After project intake, MCNexus provisions your `tenant_id`, signing keyring, and 
 - **C Snapshot (`NexKeyRuntimeLicenseSnapshot` in `nexkeyruntime.h`):** exposes the current license state and render decision, activation seat counts (`activations_used` / `max_activations`), sync and offline timestamps, and active edition (`NEXKEYRUNTIME_EDITION_BETA`, `DEMO`, `TRIAL`, `FULL`).
 - **Edition lifecycle:** `Beta` is isolated to prerelease testers and blocked from checkout issuance; `Demo` has no expiration and lets plugins read `edition_enum` to apply watermarks or feature caps; `Trial` starts its countdown on first activation for the offer's configured trial duration; `Full` unlocks perpetual or subscription access.
 
-## 4. Offline Window & Air-Gap Files (.req / .lic)
+## 4. Offline Window & Air-Gap Files (.req / .resp)
 
 Every signed Ed25519 activation certificate carries two independent deadlines:
 
 - **Background renewal window:** when the SDK begins attempting to refresh the certificate in the background (default 24 hours).
 - **Hard offline limit:** the offline deadline enforced locally by the SDK (default 30 days, configurable up to 365 days). The issuer ensures the offline window always covers multiple renewal attempts.
 
-For workstations with zero network access, export an activation request (`.req`), sign it via the gateway or recovery authority into a `.lic` certificate, and import it offline. Seat release uses the same file-based deactivation proof path.
+For workstations with zero network access, export an activation request (`.req`), sign it via the Account Portal, gateway, or recovery authority into a `.resp` response envelope, and import it offline. Seat release uses the same file-based deactivation proof path.
 
 ## 5. Render-Safe Archival
 
-Allows finished projects to be reopened, rendered, and archived without a watermark and without network access, even when the machine has no active license. Projects saved under an active license render clean and offline on any machine, including `Demo` workstations and render nodes, without transmitting images, timelines, or parameter values. Changing any parameter or applying the plugin to new clips requires an active license.
+Allows finished projects to be reopened, rendered, and archived without a watermark and without network access on machines with an active `Demo` license (including after a subscription ends and downgrades to `Demo`). Projects saved under an active license render clean and offline without transmitting images, timelines, or parameter values; machines with no active license remain in bypass. Changing any parameter or applying the plugin to new clips requires an active license.
 
 ## 6. Signing Keyrings (4 Slots) & Recovery Authority
 

@@ -18,7 +18,7 @@ Utilize o link **Obter chave** disponibilizado para o plugin no [Discovery](DISC
 
 Todas as licenças utilizam ativação vinculada ao hardware, por node-lock. Se o computador anterior estiver acessível, desative a licença nele antes de ativá-la no novo computador. A remoção da chave local ou dos arquivos do plugin, isoladamente, não libera a ativação. As transferências em autoatendimento costumam ter limite de 5 desativações por licença a cada 30 dias (o limite pode variar conforme o produto); se o limite for atingido, a máquina atual mantém a licença ativa.
 
-Se o computador anterior foi perdido, formatado ou não pode mais ser acessado, abra o formulário de [problema de ativação](https://github.com/ciqueira/MCNexus/issues/new?template=activation_problem.yml) para solicitar a análise da ativação. Nunca publique a chave completa.
+Se o computador anterior foi perdido, formatado ou não pode mais ser acessado, acesse o [Account Portal](https://account.mcnexus.app) para liberar a ativação remotamente. Em casos excepcionais, abra o formulário de [problema de ativação](https://github.com/ciqueira/MCNexus/issues/new?template=activation_problem.yml) para solicitar a análise da ativação. Nunca publique a chave completa.
 
 ### Posso usar a mesma licença em duas estações ao mesmo tempo?
 
@@ -38,7 +38,7 @@ Consulte o [Guia de Operação](USER_GUIDE.md) antes de trocar de computador ou 
 
 ### O que acontece com meus projetos finalizados se eu cancelar a assinatura?
 
-Com o **Render-Safe Archival**, projetos salvos com licença ativa continuam renderizando sem marca d'água e offline em qualquer máquina, incluindo render nodes. Criar ou alterar ajustes após o cancelamento exige licença ativa.
+Com o **Render-Safe Archival**, projetos salvos com licença ativa continuam renderizando sem marca d'água e offline em máquinas com licença `Demo` ativa (incluindo após o cancelamento de uma assinatura rebaixada para `Demo`). Máquinas sem nenhuma licença permanecem em bypass. Criar ou alterar ajustes após o cancelamento exige licença ativa.
 
 ### Como obtenho suporte técnico?
 

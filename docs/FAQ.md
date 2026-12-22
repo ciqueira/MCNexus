@@ -18,7 +18,7 @@ Use the plugin's **Get Key** link in [Discovery](DISCOVERY.md) or through its of
 
 All licenses use hardware-bound, node-locked activation. If the previous computer is accessible, deactivate the license there before activating it on the new computer. Removing the local key or plugin files alone does not release the activation. Self-service transfers are usually limited to 5 deactivations per license every 30 days (the limit can vary by product); if the limit is reached, the current machine keeps its active license.
 
-If the previous computer was lost, reformatted, or is no longer accessible, use the [activation problem form](https://github.com/ciqueira/MCNexus/issues/new?template=activation_problem.yml) to request an activation review. Never publish the complete key.
+If the previous computer was lost, reformatted, or is no longer accessible, sign in to the [Account Portal](https://account.mcnexus.app) to release the activation remotely. For exceptional cases, use the [activation problem form](https://github.com/ciqueira/MCNexus/issues/new?template=activation_problem.yml) to request an activation review. Never publish the complete key.
 
 ### Can I use the same license on two workstations at once?
 
@@ -38,7 +38,7 @@ Read the [User Guide](USER_GUIDE.md) before changing computers or reinstalling t
 
 ### What happens to my finished projects if I cancel my subscription?
 
-With **Render-Safe Archival**, projects saved under an active license continue rendering without a watermark and offline on any machine, including render nodes. Creating or modifying adjustments after cancellation requires an active license.
+With **Render-Safe Archival**, projects saved under an active license continue rendering without a watermark and offline on machines with an active `Demo` license (including after a canceled subscription downgrades to `Demo`). Machines with no active license remain in bypass. Creating or modifying adjustments after cancellation requires an active license.
 
 ### How do I get technical support?
 

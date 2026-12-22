@@ -4,7 +4,7 @@
 
 [Home](../README.md) · [Discovery](DISCOVERY.md) · [User Guide](USER_GUIDE.md) · [Developers](DEVELOPERS.md) · [FAQ](FAQ.md) · [Continuity](CONTINUITY.md)
 
-Last updated: December 18, 2026
+Last updated: December 21, 2026
 
 This roadmap separates implemented capabilities, current work, planned work,
 and items under consideration. Known limitations and remaining validation
@@ -19,10 +19,9 @@ speculative delivery dates.
 - An unchecked item is not yet available as a complete capability. Its scope
   may change as testing, production evidence, and developer feedback are
   collected.
-- The Microsoft Store is the official and recommended Windows channel, and the
+- The Microsoft Store is the official Windows channel, and the
   official macOS build is signed with an Apple Developer ID certificate and
-  notarized by Apple. The direct Windows installer distributed through GitHub
-  is not currently code-signed.
+  notarized by Apple.
 - Developer integrations are currently reviewed and configured per project.
   There is no public onboarding API or fully self-service developer portal.
 - The licensing core is not specific to OFX. OFX plugins for post-production
@@ -88,9 +87,8 @@ access control, onboarding, service billing, and tenant isolation.
   with stapled tickets for Gatekeeper verification, including on offline machines.
 - [x] **Official Windows distribution:** MCNexus is available from the
   [Microsoft Store](https://apps.microsoft.com/detail/9n1qqt1xc825), the
-  official and recommended Windows channel, with Store-managed distribution
-  and automatic background updates. A direct installer remains available as an
-  alternative, with the signing limitation described above.
+  official Windows channel, with Store-managed distribution and automatic
+  background updates.
 - [x] **Native macOS and Windows applications:** platform-specific clients for
   license activation, plugin management, update detection, installation of
   previous versions, and rollback.
@@ -214,9 +212,15 @@ access control, onboarding, service billing, and tenant isolation.
   (preserving in-place repurchase) and sync license state across dispute
   opening and resolution for both one-time purchases and subscriptions.
 - [x] **Render-Safe Archival:** projects saved under an active license continue
-  rendering without a watermark and offline on any machine, including render
-  nodes and workstations with no license or an ended subscription. Creating or
-  modifying adjustments still requires an active license.
+  rendering without a watermark and offline on machines with an active `Demo`
+  license (including after a subscription ends and downgrades to `Demo`).
+  Machines with no active license remain in bypass. Creating or modifying
+  adjustments still requires an active license.
+- [x] **Customer Account Portal (`account.mcnexus.app`):** self-service portal
+  with passwordless login (email verification code, Google, or GitHub) to view
+  purchases and licenses, remotely deactivate lost or inaccessible machines,
+  issue air-gap activation files (`.req` → `.resp`), and open the Stripe
+  Customer Portal.
 - [x] **Operational purchase records:** offers, orders, payments, support
   benefits, fulfillment, and email delivery are managed separately from the
   technical license and are visible in the Back Office.
@@ -249,12 +253,11 @@ access control, onboarding, service billing, and tenant isolation.
 Current work covers code signing, cross-platform consistency, expanded Commerce
 operations, and interactive developer evaluation.
 
-- [ ] **Code signing and release validation:** sign the direct Windows
-  installer, sign and notarize the standalone macOS CLI tooling (`nexkeyctl`),
-  validate SmartScreen behavior and notarized macOS releases on clean machines,
-  and complete negative download-integrity verification. The Microsoft Store
-  remains the official Windows channel, and the macOS application and DMG are
-  now signed with Apple Developer ID and notarized.
+- [ ] **Code signing and release validation:** sign and notarize the
+  standalone macOS CLI tooling (`nexkeyctl`), validate notarized macOS releases
+  on clean machines, and complete negative download-integrity verification.
+  The Microsoft Store is the official Windows channel, and the macOS
+  application and DMG are signed with Apple Developer ID and notarized.
 - [ ] **License lifecycle consistency and platform parity:** complete
   activation-reuse validation and add a beta opt-in toggle in the desktop
   interface.
@@ -308,21 +311,15 @@ impacting host stability or real-time playback performance.
 
 ## Planned: Self-Service
 
-- [ ] **Customer portal:** with email verification and Google sign-in already
-  live, allow customers to view purchases and licenses, manage activations,
-  recover access, release permanently lost or unresponsive machines without
-  manual support, and contact the right support channel. Moving a license
-  between reachable machines already works self-service online and air-gapped;
-  what this adds is self-service recovery when the previous workstation is gone
-  or dead.
 - [ ] **Plugin health checks and notice persistence:** detect and report missing,
   incompatible, incomplete, or locked installations as well as host version and
   architecture mismatches, and remember dismissed or snoozed product notices
   across sessions.
 - [ ] **Developer integration kit and publishing tools:** build on the published
-  guides and Local Sandbox (Phase 1) with Back Office release-manifest editing
-  and validation tools, automated update-announcement triggers, and continuous
-  cross-platform integration test suites.
+  guides, Local Sandbox (Phase 1), and internal visual In-App Notices
+  management with Back Office `latestRelease` manifest editing and validation
+  tools, automated update-announcement triggers, and continuous cross-platform
+  integration test suites.
 - [ ] **Additional identity, checkout, and email providers:** email
   verification and Google sign-in already run alongside GitHub; remaining work
   adds optional sign-in providers (such as Microsoft and Apple), normalized

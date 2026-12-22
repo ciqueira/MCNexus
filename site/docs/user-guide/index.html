@@ -90,11 +90,10 @@
 </ul>
 <p>Close OFX host applications before installing, updating, rolling back, or removing a plugin. This reduces the chance of files remaining locked during the operation.</p>
 <h2 id="2-installing-mcnexus">2. Installing MCNexus</h2>
-<p>Use the official links in the <a href="https://github.com/ciqueira/MCNexus" target="_blank" rel="noopener noreferrer">MCNexus repository</a>. On Windows, installation through the <a href="https://apps.microsoft.com/detail/9n1qqt1xc825" target="_blank" rel="noopener noreferrer">Microsoft Store</a> is recommended. A direct <code>.exe</code> installer is also available through GitHub. On macOS, download the official <code>.dmg</code> from GitHub.</p>
+<p>Use the official links in the <a href="https://github.com/ciqueira/MCNexus" target="_blank" rel="noopener noreferrer">MCNexus repository</a>. On Windows, install through the <a href="https://apps.microsoft.com/detail/9n1qqt1xc825" target="_blank" rel="noopener noreferrer">Microsoft Store</a> (official channel). On macOS, download the official <code>.dmg</code> from GitHub.</p>
 <h3 id="important-notes">Important notes</h3>
 <ul>
   <li>The official macOS build is signed with an Apple Developer ID certificate and notarized by Apple. On first launch, macOS displays only the standard confirmation prompt for applications downloaded from the internet.</li>
-  <li>The direct Windows installer may display a Microsoft Defender SmartScreen warning because it is not currently code-signed.</li>
   <li>Do not use installers supplied by third parties.</li>
 </ul>
 <p>On Windows, some operations may request administrator privileges. On macOS, the system may request equivalent authorization.</p>
@@ -124,7 +123,7 @@
   <li><strong>Unavailable:</strong> no activation is available or the license cannot currently be used.</li>
   <li><strong>Corrupted or local problem:</strong> locally stored data could not be validated.</li>
 </ul>
-<p>Exact wording may vary between versions. When requesting support, include the displayed state and use the copy-diagnostics function when available.</p>
+<p>Exact wording may vary between versions. When requesting support, include the displayed state, OS version, MCNexus version, and plugin version.</p>
 <h2 id="6-license-and-plugin-actions">6. License and plugin actions</h2>
 <p>These actions have different effects:</p>
 <ul>
@@ -144,8 +143,7 @@
   <li>Install the plugin.</li>
 </ol>
 <p>To prevent abuse, licenses usually allow up to 5 self-service deactivations per 30 days (the limit can vary by product). If you reach it, the current activation remains intact on the machine; contact support if you need help with an exceptional transfer.</p>
-<p>When the previous machine is unavailable because of loss, hardware failure, or reformatting, open the <a href="https://github.com/ciqueira/MCNexus/issues/new?template=activation_problem.yml" target="_blank" rel="noopener noreferrer">activation problem form</a>. If a key reference is required, provide only its final four characters.</p>
-<p>Fully self-service remote activation management remains on the <a href="/docs/roadmap/">Roadmap</a>.</p>
+<p>When the previous machine is unavailable because of loss, hardware failure, or reformatting, sign in to the <a href="https://account.mcnexus.app" target="_blank" rel="noopener noreferrer">Account Portal</a> to release the activation remotely. For exceptional cases, open the <a href="https://github.com/ciqueira/MCNexus/issues/new?template=activation_problem.yml" target="_blank" rel="noopener noreferrer">activation problem form</a> and provide only the final four characters of the key if a reference is required.</p>
 <h2 id="8-updates-and-background-synchronization">8. Updates and background synchronization</h2>
 <p>MCNexus checks published versions and displays a notification when it finds a compatible update. License checks run via <strong>quiet background synchronization</strong> in spaced batches without interrupting active host playback or rendering, pause while minimized to the tray or menu bar, and alert you with an immediate resync button if an offline tolerance window expires. MCNexus also warns you ahead of time: you get a native notification when a license's offline window is about to end (and once more when it ends), and the time remaining appears on each license card. This check runs locally, without using the network, even while MCNexus is minimized.</p>
 <p>Supported MIDI controllers bind automatically to <strong>NexControl</strong>-enabled OFX plugins with no per-plugin mapping. MCNexus displays live controller status and <strong>Knob Activity</strong> diagnostics in the menu bar (macOS) or system tray (Windows). You can enable or release individual MIDI devices (seeing when a port is <code>Busy</code> in another app), switch <strong>Generic Encoder Mode</strong> (<code>Auto-Detect</code> by default, or manual modes), pause/resume the hub, or reload custom profiles.</p>
@@ -169,7 +167,7 @@
   <li>confirm that requested system permissions were granted;</li>
   <li>avoid running two operations on the same plugin simultaneously.</li>
 </ul>
-<p>If the failure continues, copy diagnostics before closing MCNexus.</p>
+<p>If the failure continues, note the exact error message before closing MCNexus.</p>
 <h2 id="11-removal-and-uninstallation">11. Removal and uninstallation</h2>
 <p>Removing a plugin through MCNexus deletes OFX files managed by the application. License deactivation and local key removal are separate actions.</p>
 <p>When uninstalling MCNexus on Windows, the installer may offer choices concerning local data. OFX plugins may remain installed depending on those choices. If you intend to reuse a license on another computer, deactivate it before removing the application.</p>
@@ -190,9 +188,9 @@
   <li>action performed;</li>
   <li>expected result and observed behavior;</li>
   <li>displayed message;</li>
-  <li>diagnostics copied by the application when available.</li>
+  <li>any relevant steps to reproduce the issue.</li>
 </ul>
-<p>GitHub Issues are public and indexed by search engines. Remove names, email addresses, user paths, and other personal data from diagnostics. Do not publish a complete license key.</p>
+<p>GitHub Issues are public and indexed by search engines. Remove names, email addresses, user paths, and other personal data. Do not publish a complete license key.</p>
 <p>Requests to access, correct, or delete personal data must be sent privately to <!--email_off--><a href="mailto:hello@mcnexus.app">hello@mcnexus.app</a><!--/email_off-->.</p>
     </article>
   </main>

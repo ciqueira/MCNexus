@@ -29,12 +29,8 @@ estação de trabalho.
         <img src="https://get.microsoft.com/images/pt-br%20light.svg" width="200" alt="Disponível na Microsoft Store" />
       </a>
       <br>
-      <small>Opção recomendada para Windows</small>
+      <small>Canal oficial para Windows</small>
       <br><br>
-      <a href="https://github.com/ciqueira/MCNexus/releases/download/windows-latest/MCNexus-Setup-Windows.exe">
-        <img src="https://img.shields.io/badge/Baixar_para-Windows-0078D4?style=for-the-badge" alt="Baixar para Windows">
-      </a>
-      <br>
       <a href="https://github.com/ciqueira/MCNexus/releases/download/macos-latest/MCNexus-macOS.dmg">
         <img src="https://img.shields.io/badge/Baixar_para-macOS-000000?style=for-the-badge" alt="Baixar para macOS">
       </a>
@@ -42,9 +38,9 @@ estação de trabalho.
   </tr>
 </table>
 
-A **Microsoft Store é o canal oficial e recomendado para instalação no Windows**, garantindo integridade de código e atualizações automáticas em segundo plano. O instalador `.exe` continua disponível no GitHub como alternativa para instalação manual.
+A **Microsoft Store é o canal oficial de instalação no Windows**, garantindo integridade de código e atualizações automáticas em segundo plano.
 
-> **Observação sobre a instalação:** a versão oficial para macOS é assinada com certificado Apple Developer ID e notarizada pela Apple. O instalador `.exe` direto para Windows distribuído pelo GitHub ainda não possui assinatura de código e pode exibir um alerta do Microsoft Defender SmartScreen. Os downloads oficiais estão disponíveis pela Microsoft Store e por este repositório.
+> **Observação sobre a instalação:** a versão oficial para macOS é assinada com certificado Apple Developer ID e notarizada pela Apple. Os downloads oficiais estão disponíveis pela Microsoft Store e por este repositório.
 
 ## Plugins Integrados
 
@@ -60,7 +56,7 @@ O MCNexus cuida do ciclo de vida dos plugins instalados na estação de trabalho
 - **Atualização e rollback:** identifica versões publicadas e permite instalar uma atualização ou retornar a uma versão anterior disponível, conferindo a integridade SHA256 antes da instalação.
 - **Ações independentes:** ativar uma licença, desativá-la, remover a chave local e remover os arquivos do plugin são operações separadas.
 - **Controle por hardware MIDI (`NexControl`):** conecta controladoras MIDI físicas compatíveis a plugins OFX no DaVinci Resolve com detecção automática do node em foco, paginação em bancos virtuais e perfis customizáveis, sem exigir permissões de Acessibilidade.
-- **Transferência entre computadores e ilhas offline:** quando o computador anterior está acessível, desative a licença nele antes de ativar em outra máquina; ambientes sem internet operam via arquivos exportados. Liberações remotas continuam sendo tratadas pelo suporte.
+- **Transferência entre computadores e ilhas offline:** quando o computador anterior está acessível, desative a licença nele antes de ativar em outra máquina; ambientes sem internet operam via arquivos exportados. Para máquinas perdidas ou inacessíveis, use o [Account Portal](https://account.mcnexus.app) para consultar licenças e pedidos, liberar vagas remotamente e emitir ativações *air-gap*.
 
 [Começar pelo Guia de Operação](docs/USER_GUIDE.md)
 

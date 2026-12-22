@@ -4,7 +4,7 @@
 
 [Início](../README.md) · [Discovery](DISCOVERY.md) · [Guia de Operação](USER_GUIDE.md) · [Desenvolvedores](DEVELOPERS.md) · [FAQ](FAQ.md) · [Continuidade](CONTINUITY.md)
 
-Última atualização: 18 de dezembro de 2026
+Última atualização: 21 de dezembro de 2026
 
 Este roadmap separa capacidades implementadas, trabalho atual, trabalho
 planejado e itens em consideração. As limitações conhecidas e os requisitos de
@@ -20,10 +20,8 @@ atribui datas especulativas.
 - Um item não marcado ainda não está disponível como capacidade completa. Seu
   escopo pode mudar conforme sejam coletados testes, evidências de produção e
   feedback de desenvolvedores.
-- A Microsoft Store é o canal oficial e recomendado no Windows, e a versão
-  oficial para macOS é assinada com certificado Apple Developer ID e notarizada
-  pela Apple. O instalador direto do Windows distribuído pelo GitHub ainda não
-  possui assinatura de código.
+- A Microsoft Store é o canal oficial no Windows, e a versão oficial para
+  macOS é assinada com certificado Apple Developer ID e notarizada pela Apple.
 - As integrações de desenvolvedores ainda são revisadas e configuradas por
   projeto. Não existe uma API pública de onboarding nem um portal do
   desenvolvedor totalmente self-service.
@@ -92,9 +90,8 @@ cobrança do serviço e isolamento de tenants.
   pelo Gatekeeper, inclusive em máquinas offline.
 - [x] **Distribuição oficial no Windows:** o MCNexus está disponível na
   [Microsoft Store](https://apps.microsoft.com/detail/9n1qqt1xc825), canal
-  oficial e recomendado no Windows, com distribuição gerenciada pela Store e
-  atualizações automáticas em segundo plano. O instalador direto permanece
-  disponível como alternativa, com a limitação de assinatura descrita acima.
+  oficial no Windows, com distribuição gerenciada pela Store e atualizações
+  automáticas em segundo plano.
 - [x] **Aplicativos nativos para macOS e Windows:** clientes específicos por
   plataforma para ativação de licenças, gerenciamento de plugins, detecção de
   atualizações, instalação de versões anteriores e rollback.
@@ -225,9 +222,15 @@ cobrança do serviço e isolamento de tenants.
   sincronizam o estado da licença na abertura e no desfecho da disputa em
   compras únicas e assinaturas.
 - [x] **Render-Safe Archival:** projetos salvos com licença ativa continuam
-  renderizando sem marca d'água e offline em qualquer máquina, incluindo render
-  nodes e estações sem licença ou com assinatura encerrada. Criar ou alterar
-  ajustes continua exigindo licença ativa.
+  renderizando sem marca d'água e offline em máquinas com licença `Demo` ativa
+  (incluindo após o término de uma assinatura rebaixada para `Demo`). Máquinas
+  sem nenhuma licença permanecem em bypass. Criar ou alterar ajustes continua
+  exigindo licença ativa.
+- [x] **Portal do Cliente (`account.mcnexus.app`):** portal de autoatendimento
+  com login sem senha (código por e-mail, Google ou GitHub) para consultar
+  compras e licenças, desativar remotamente máquinas perdidas ou inacessíveis,
+  emitir arquivos *air-gap* (`.req` → `.resp`) e acessar o Stripe Customer
+  Portal.
 - [x] **Registros operacionais de compra:** ofertas, pedidos, pagamentos,
   benefícios de suporte, fulfillment e entrega de e-mail são administrados
   separadamente da licença técnica e ficam visíveis no Back Office.
@@ -262,13 +265,12 @@ cobrança do serviço e isolamento de tenants.
 O trabalho atual cobre assinatura de código, consistência entre plataformas,
 ampliação das operações Commerce e avaliação interativa por desenvolvedores.
 
-- [ ] **Assinatura de código e validação de releases:** assinar o instalador
-  direto do Windows, assinar e notarizar o utilitário CLI standalone no macOS
-  (`nexkeyctl`), validar o comportamento do SmartScreen e testar os releases
-  notarizados de macOS em máquinas limpas, além de concluir a verificação
-  negativa de integridade de pacotes. A Microsoft Store permanece como o canal
-  oficial no Windows, e o aplicativo e o DMG de macOS já são assinados com
-  Apple Developer ID e notarizados.
+- [ ] **Assinatura de código e validação de releases:** assinar e notarizar o
+  utilitário CLI standalone no macOS (`nexkeyctl`), testar os releases
+  notarizados de macOS em máquinas limpas e concluir a verificação negativa de
+  integridade de pacotes. A Microsoft Store é o canal oficial no Windows, e o
+  aplicativo e o DMG de macOS são assinados com Apple Developer ID e
+  notarizados.
 - [ ] **Consistência do ciclo de licença e paridade entre plataformas:** concluir
   a validação de reuso de ativações e adicionar um seletor de canal beta na
   interface do aplicativo desktop.
@@ -327,22 +329,16 @@ o desempenho em tempo real durante a reprodução.
 
 ## Planejado: Self-Service
 
-- [ ] **Portal do cliente:** com a verificação por e-mail e o login com Google
-  já em operação, permitir que clientes consultem compras e licenças, gerenciem
-  ativações, recuperem acesso, liberem máquinas perdidas ou inoperantes sem
-  suporte manual e encontrem o canal de suporte correto. A migração entre
-  máquinas acessíveis já funciona por autoatendimento online e offline; este
-  item cobre máquinas permanentemente inacessíveis.
 - [ ] **Verificação de integridade de plugins e persistência de avisos:**
   detectar e reportar instalações ausentes, incompatíveis, incompletas ou
   bloqueadas, bem como divergências de versão do host e arquitetura, e lembrar
   entre sessões quais avisos de produto foram dispensados ou adiados pelo
   usuário.
 - [ ] **Kit de integração para desenvolvedores e ferramentas visuais de
-  publicação:** expandir os guias e o Sandbox Local (Fase 1) já publicados com
-  edição e validação visual de manifests de release no Back Office, disparo
-  automático de anúncios de novas versões e suítes automatizadas de teste
-  multiplataforma.
+  publicação:** expandir os guias, o Sandbox Local (Fase 1) e o gerenciamento
+  visual interno de *In-App Notices* já existentes com edição e validação
+  visual do bloco `latestRelease` no Back Office, disparo automático de
+  anúncios de novas versões e suítes automatizadas de teste multiplataforma.
 - [ ] **Expansão de provedores de identidade, checkout e e-mail:** verificação
   por e-mail e login com Google já operam ao lado do GitHub; o trabalho restante
   adiciona provedores opcionais de login (como Microsoft e Apple), integrações

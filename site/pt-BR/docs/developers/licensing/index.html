@@ -98,16 +98,16 @@
   <li><strong>Struct C <code>NexKeyRuntimeLicenseSnapshot</code> (<code>nexkeyruntime.h</code>):</strong> expõe o estado atual da licença e decisão de render, contagem de assentos (<code>activations_used</code> / <code>max_activations</code>), timestamps de sincronização/validade offline e a edição ativa (<code>NEXKEYRUNTIME_EDITION_BETA</code>, <code>DEMO</code>, <code>TRIAL</code>, <code>FULL</code>).</li>
   <li><strong>Ciclo de edições:</strong> <code>Beta</code> é restrita a testers convidados e bloqueada no checkout; <code>Demo</code> não expira e permite ler <code>edition_enum</code> para aplicar marca d'água ou limite de função; <code>Trial</code> inicia a contagem regressiva na primeira ativação conforme o prazo de avaliação configurado na oferta; <code>Full</code> libera o acesso completo.</li>
 </ul>
-<h2 id="4-janela-offline-e-arquivos-air-gap-req-lic">4. Janela Offline e Arquivos Air-Gap (.req / .lic)</h2>
+<h2 id="4-janela-offline-e-arquivos-air-gap-req-resp">4. Janela Offline e Arquivos Air-Gap (.req / .resp)</h2>
 <p>Cada certificado Ed25519 assinado carrega dois prazos independentes:</p>
 <ul>
   <li><strong>Janela de renovação:</strong> quando a SDK começa a tentar atualizar o certificado em segundo plano (padrão 24 horas).</li>
   <li><strong>Limite rígido offline:</strong> prazo máximo aplicado localmente pela SDK sem conexão (padrão 30 dias, configurável até 365 dias). O emissor garante que a janela offline cubra múltiplas tentativas de renovação.</li>
 </ul>
-<p>Em estações isoladas sem internet, exporte uma requisição de ativação (<code>.req</code>), assine pelo gateway ou pela chave de recuperação gerando um certificado <code>.lic</code> e importe offline. A devolução de vaga usa o mesmo fluxo por arquivo.</p>
-<h2 id="6-render-safe-archival">6. Render-Safe Archival</h2>
-<p>Permite reabrir, renderizar e arquivar projetos finalizados sem marca d'água e sem conexão, mesmo sem licença ativa na máquina. Projetos salvos com licença ativa renderizam sem marca d'água e offline em qualquer estação, incluindo máquinas em modo <code>Demo</code> e render nodes, sem transmitir imagens, timelines ou valores de parâmetro. Qualquer alteração de parâmetro ou aplicação do plugin em novos clipes exige licença ativa.</p>
-<h2 id="5-keyring-de-assinatura-4-slots-e-chave-de-recuperação">5. Keyring de Assinatura (4 Slots) e Chave de Recuperação</h2>
+<p>Em estações isoladas sem internet, exporte uma requisição de ativação (<code>.req</code>), assine pelo Account Portal, pelo gateway ou pela chave de recuperação gerando um envelope <code>.resp</code> e importe offline. A devolução de vaga usa o mesmo fluxo por arquivo.</p>
+<h2 id="5-render-safe-archival">5. Render-Safe Archival</h2>
+<p>Permite reabrir, renderizar e arquivar projetos finalizados sem marca d'água e sem conexão em máquinas com licença <code>Demo</code> ativa (incluindo após o término de uma assinatura rebaixada para <code>Demo</code>). Projetos salvos com licença ativa renderizam sem marca d'água e offline sem transmitir imagens, timelines ou valores de parâmetro; máquinas sem nenhuma licença permanecem em bypass. Qualquer alteração de parâmetro ou aplicação do plugin em novos clipes exige licença ativa.</p>
+<h2 id="6-keyring-de-assinatura-4-slots-e-chave-de-recuperação">6. Keyring de Assinatura (4 Slots) e Chave de Recuperação</h2>
 <p>Cada keyring de tenant comporta até <strong>4 chaves públicas Ed25519</strong>, permitindo rotação de chave sem quebrar instalações existentes. Nos planos Comercial Pro e Comercial SDK, o desenvolvedor gera e mantém suas próprias chaves offline de assinatura e recuperação: a metade privada nunca passa pelos servidores do Nexus, permitindo emitir certificados de emergência sem depender da infraestrutura da plataforma. Veja <a href="/pt-BR/docs/continuity/">Continuidade e Recuperação</a>.</p>
     </article>
   </main>

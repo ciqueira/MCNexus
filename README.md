@@ -28,12 +28,8 @@ installation, updates, rollback, and hardware MIDI hub routing on the workstatio
         <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get it from Microsoft Store" />
       </a>
       <br>
-      <small>Recommended for Windows</small>
+      <small>Official Windows channel</small>
       <br><br>
-      <a href="https://github.com/ciqueira/MCNexus/releases/download/windows-latest/MCNexus-Setup-Windows.exe">
-        <img src="https://img.shields.io/badge/Download_for-Windows-0078D4?style=for-the-badge" alt="Download for Windows">
-      </a>
-      <br>
       <a href="https://github.com/ciqueira/MCNexus/releases/download/macos-latest/MCNexus-macOS.dmg">
         <img src="https://img.shields.io/badge/Download_for-macOS-000000?style=for-the-badge" alt="Download for macOS">
       </a>
@@ -41,9 +37,9 @@ installation, updates, rollback, and hardware MIDI hub routing on the workstatio
   </tr>
 </table>
 
-The **Microsoft Store is the official and recommended installation channel for Windows**, providing code integrity and automatic background updates. The `.exe` installer remains available through GitHub as an alternative for manual installation.
+The **Microsoft Store is the official installation channel for Windows**, providing code integrity and automatic background updates.
 
-> **Installation notice:** the official macOS build is signed with an Apple Developer ID certificate and notarized by Apple. The direct Windows `.exe` installer distributed through GitHub is not currently code-signed and may display a Microsoft Defender SmartScreen warning. Official downloads are available through the Microsoft Store and this repository.
+> **Installation notice:** the official macOS build is signed with an Apple Developer ID certificate and notarized by Apple. Official downloads are available through the Microsoft Store and this repository.
 
 ## Discover Plugins
 
@@ -59,7 +55,7 @@ MCNexus manages the lifecycle of plugins installed on a workstation, from initia
 - **Updates and rollback:** detects published versions and installs an update or reverts to a previous release, verifying SHA256 integrity before applying changes.
 - **Independent actions:** activating a license, deactivating it, removing the local key, and removing plugin files are separate operations.
 - **Hardware MIDI control (`NexControl`):** connects supported physical MIDI controllers to compatible OFX plugins in DaVinci Resolve with automatic active-node tracking, virtual bank navigation, and customizable profiles, without requiring OS Accessibility permissions.
-- **Moving between computers and offline suites:** deactivate a license on an accessible workstation before activating it on another, or use exported files for offline (air-gapped) environments. Remote seat releases still require support.
+- **Moving between computers and offline suites:** deactivate a license on an accessible workstation before activating it on another, or use exported files for offline (air-gapped) environments. For lost or inaccessible machines, use the [Account Portal](https://account.mcnexus.app) to view licenses and orders, release seats remotely, and issue air-gap activations.
 
 [Start with the User Guide](docs/USER_GUIDE.md)
 

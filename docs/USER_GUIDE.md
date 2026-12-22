@@ -17,12 +17,11 @@ Close OFX host applications before installing, updating, rolling back, or removi
 
 ## 2. Installing MCNexus
 
-Use the official links in the [MCNexus repository](https://github.com/ciqueira/MCNexus). On Windows, installation through the <a href="https://apps.microsoft.com/detail/9n1qqt1xc825" target="_blank" rel="noopener noreferrer">Microsoft Store</a> is recommended. A direct `.exe` installer is also available through GitHub. On macOS, download the official `.dmg` from GitHub.
+Use the official links in the [MCNexus repository](https://github.com/ciqueira/MCNexus). On Windows, install through the <a href="https://apps.microsoft.com/detail/9n1qqt1xc825" target="_blank" rel="noopener noreferrer">Microsoft Store</a> (official channel). On macOS, download the official `.dmg` from GitHub.
 
 ### Important notes
 
 - The official macOS build is signed with an Apple Developer ID certificate and notarized by Apple. On first launch, macOS displays only the standard confirmation prompt for applications downloaded from the internet.
-- The direct Windows installer may display a Microsoft Defender SmartScreen warning because it is not currently code-signed.
 - Do not use installers supplied by third parties.
 
 On Windows, some operations may request administrator privileges. On macOS, the system may request equivalent authorization.
@@ -59,7 +58,7 @@ The state shown by MCNexus helps identify the next action:
 - **Unavailable:** no activation is available or the license cannot currently be used.
 - **Corrupted or local problem:** locally stored data could not be validated.
 
-Exact wording may vary between versions. When requesting support, include the displayed state and use the copy-diagnostics function when available.
+Exact wording may vary between versions. When requesting support, include the displayed state, OS version, MCNexus version, and plugin version.
 
 ## 6. License and plugin actions
 
@@ -84,9 +83,7 @@ When the previous computer is still accessible:
 
 To prevent abuse, licenses usually allow up to 5 self-service deactivations per 30 days (the limit can vary by product). If you reach it, the current activation remains intact on the machine; contact support if you need help with an exceptional transfer.
 
-When the previous machine is unavailable because of loss, hardware failure, or reformatting, open the [activation problem form](https://github.com/ciqueira/MCNexus/issues/new?template=activation_problem.yml). If a key reference is required, provide only its final four characters.
-
-Fully self-service remote activation management remains on the [Roadmap](ROADMAP.md).
+When the previous machine is unavailable because of loss, hardware failure, or reformatting, sign in to the [Account Portal](https://account.mcnexus.app) to release the activation remotely. For exceptional cases, open the [activation problem form](https://github.com/ciqueira/MCNexus/issues/new?template=activation_problem.yml) and provide only the final four characters of the key if a reference is required.
 
 ## 8. Updates and background synchronization
 
@@ -118,7 +115,7 @@ Failed installation, update, or rollback operations may provide retry or cancel 
 - confirm that requested system permissions were granted;
 - avoid running two operations on the same plugin simultaneously.
 
-If the failure continues, copy diagnostics before closing MCNexus.
+If the failure continues, note the exact error message before closing MCNexus.
 
 ## 11. Removal and uninstallation
 
@@ -145,8 +142,8 @@ Before opening a request, collect:
 - action performed;
 - expected result and observed behavior;
 - displayed message;
-- diagnostics copied by the application when available.
+- any relevant steps to reproduce the issue.
 
-GitHub Issues are public and indexed by search engines. Remove names, email addresses, user paths, and other personal data from diagnostics. Do not publish a complete license key.
+GitHub Issues are public and indexed by search engines. Remove names, email addresses, user paths, and other personal data. Do not publish a complete license key.
 
 Requests to access, correct, or delete personal data must be sent privately to [hello@mcnexus.app](mailto:hello@mcnexus.app).
