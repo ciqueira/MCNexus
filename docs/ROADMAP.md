@@ -109,7 +109,7 @@ access control, onboarding, service billing, and tenant isolation.
   packaged into signed, encrypted native `.ofx.bundle` plugins, allowing
   creators to distribute and license effects through MCNexus without building
   a plugin from scratch. Native support across major Windows GPU vendors and
-  platform-managed key protection remain in current and planned work.
+  platform-managed key protection remain in planned work.
 - [x] **External MIDI controller support (NexControl):** hardware control
   support for compatible OFX plugins across macOS and Windows with native tray
   and menu-bar status controls, per-device MIDI port selection (auto-selection
@@ -129,8 +129,7 @@ access control, onboarding, service billing, and tenant isolation.
   separated through activation, synchronization, caching, and installation.
 - [x] **Release channel separation (`stable` and `beta`):** the backend strictly
   routes standard, trial, and demo licenses to stable releases only, ensuring
-  prereleases are delivered exclusively to beta licenses. A user-facing channel
-  toggle inside the desktop application remains in Current Work.
+  prereleases are delivered exclusively to beta licenses.
 - [x] **Protected release delivery:** platform-specific artifacts, authenticated
   download resolution, secure streaming, version discovery, and rollback
   without exposing license keys.
@@ -181,8 +180,7 @@ access control, onboarding, service billing, and tenant isolation.
   offering pre-provisioned test keys, a reference OFX plugin, a command-line
   testing utility, and the DCTL effect packager so developers can verify
   licensing, updates, notices, and MIDI control locally before formal
-  onboarding. A guided interactive web checkout demo remains under Current
-  Work.
+  onboarding.
 
 ### Commerce and Customer Operations
 
@@ -250,28 +248,25 @@ access control, onboarding, service billing, and tenant isolation.
 
 ## Current Work
 
-Current work covers code signing, cross-platform consistency, expanded Commerce
-operations, and interactive developer evaluation.
+Current work covers remaining release validation, the Creator Portal,
+commercial onboarding and service billing, and launch legal review.
 
-- [ ] **Code signing and release validation:** sign and notarize the
-  standalone macOS CLI tooling (`nexkeyctl`), validate notarized macOS releases
-  on clean machines, and complete negative download-integrity verification.
-  The Microsoft Store is the official Windows channel, and the macOS
-  application and DMG are signed with Apple Developer ID and notarized.
-- [ ] **License lifecycle consistency and platform parity:** complete
-  activation-reuse validation and add a beta opt-in toggle in the desktop
-  interface.
-- [ ] **Commerce production coverage, service billing, and legal operations:**
-  expand controlled live validation across payment methods, currencies, Radar
-  review, delivery, support benefits, logs, and recovery scenarios; add
-  structured developer plan modeling and
-  enforcement, billing-country visibility, financial exports, electronic
-  cancellation, and the required legal and accounting launch reviews.
-- [ ] **Interactive Web Sandbox (Phases 2 and 3) and commercial DCTL package
-  hardening:** deliver the guided desktop and test-checkout walkthrough for
-  evaluating developers; expand native GPU compatibility across major vendors
-  on Windows and add platform-managed content key protection for commercial
-  packages.
+- [ ] **Remaining signing and release validation:** sign and notarize the
+  standalone macOS CLI (`nexkeyctl`), complete clean-machine quarantine
+  validation of the notarized macOS DMG (`14.6+`), and run negative
+  SHA256 mismatch-rejection tests.
+- [ ] **Creator Portal (`portal.mcnexus.app`):** complete production cutover
+  of the dedicated Creator Portal and expand it from internal operation to
+  multi-tenant external developer access for managing products, licenses,
+  claim links, releases, in-app notices, and Stripe Commerce settings.
+- [ ] **Commercial onboarding and service billing (Tolvro):** integrate the
+  dedicated Tolvro billing and onboarding layer to handle public plan
+  catalogs, hosted checkout, tenant claim handoff, automated plan and
+  entitlement enforcement, and usage metering independently from each
+  seller's Stripe Commerce transactions.
+- [ ] **Partner live checkout and legal review:** complete multi-currency
+  partner Stripe Live validation, add financial exports, and finish the
+  required legal and accounting launch reviews.
 
 ## Planned: Software Protection and Intellectual Property
 

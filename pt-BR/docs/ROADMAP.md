@@ -113,8 +113,7 @@ cobrança do serviço e isolamento de tenants.
   empacotados em plugins `.ofx.bundle` nativos, assinados e criptografados,
   permitindo distribuir e licenciar efeitos pelo MCNexus sem precisar programar
   um plugin do zero. Suporte nativo para todas as principais GPUs no Windows e
-  proteção de chaves gerenciada pela plataforma seguem no trabalho atual e
-  planejado.
+  proteção de chaves gerenciada pela plataforma seguem no trabalho planejado.
 - [x] **Suporte a controladoras MIDI externas (NexControl):** suporte a controle
   físico por hardware para plugins OFX compatíveis no macOS e no Windows com
   atalhos e status ao vivo na barra de menus e systray, seleção
@@ -135,8 +134,7 @@ cobrança do serviço e isolamento de tenants.
   durante ativação, sincronização, cache e instalação.
 - [x] **Separação entre canais de release (`stable` e `beta`):** o backend
   restringe licenças padrão, trial e demo estritamente a releases estáveis,
-  garantindo que pré-releases cheguem apenas a licenças beta. Um seletor visual
-  de canal dentro do aplicativo desktop permanece em Trabalho Atual.
+  garantindo que pré-releases cheguem apenas a licenças beta.
 - [x] **Entrega protegida de releases:** artefatos por plataforma, resolução
   autenticada de downloads, streaming seguro, consulta de versões e rollback
   sem exposição das chaves de licença.
@@ -190,8 +188,7 @@ cobrança do serviço e isolamento de tenants.
   testes com chaves pré-provisionadas, um plugin OFX de referência, um
   utilitário de linha de comando e o empacotador de efeitos DCTL permite testar
   licenciamento, atualizações, avisos e controle MIDI localmente antes do
-  onboarding formal. Uma demonstração guiada com checkout na web segue em
-  Trabalho Atual.
+  onboarding formal.
 
 ### Commerce e Operação de Clientes
 
@@ -262,30 +259,27 @@ cobrança do serviço e isolamento de tenants.
 
 ## Trabalho Atual
 
-O trabalho atual cobre assinatura de código, consistência entre plataformas,
-ampliação das operações Commerce e avaliação interativa por desenvolvedores.
+O trabalho atual cobre as validações finais de release, o Creator Portal,
+o onboarding comercial e cobrança de planos, além da revisão jurídica de
+lançamento.
 
-- [ ] **Assinatura de código e validação de releases:** assinar e notarizar o
-  utilitário CLI standalone no macOS (`nexkeyctl`), testar os releases
-  notarizados de macOS em máquinas limpas e concluir a verificação negativa de
-  integridade de pacotes. A Microsoft Store é o canal oficial no Windows, e o
-  aplicativo e o DMG de macOS são assinados com Apple Developer ID e
-  notarizados.
-- [ ] **Consistência do ciclo de licença e paridade entre plataformas:** concluir
-  a validação de reuso de ativações e adicionar um seletor de canal beta na
-  interface do aplicativo desktop.
-- [ ] **Cobertura do Commerce em produção, cobrança de planos e operações
-  jurídicas:** ampliar a validação controlada para meios de pagamento, moedas,
-  revisão pelo Radar, entrega, benefícios de suporte, logs e cenários de
-  recuperação; adicionar modelagem
-  estruturada e imposição de planos de serviço para desenvolvedores,
-  visibilidade do país de cobrança, exportações financeiras, cancelamento
-  eletrônico e as revisões jurídica e contábil exigidas para o lançamento.
-- [ ] **Sandbox Web Interativo (Fases 2 e 3) e recursos comerciais para pacotes
-  DCTL:** entregar a demonstração guiada ponta a ponta combinando aplicativo
-  desktop e checkout de teste para avaliação antes do onboarding; ampliar a
-  compatibilidade nativa de GPU no Windows e implementar a proteção de chaves
-  gerenciada pela plataforma para pacotes comerciais.
+- [ ] **Validações finais de assinatura e release:** assinar e notarizar o
+  utilitário CLI standalone no macOS (`nexkeyctl`), concluir a validação em
+  máquina limpa (com quarentena) do DMG notarizado no macOS (`14.6+`) e
+  executar o teste negativo de rejeição por mismatch de SHA256.
+- [ ] **Creator Portal (`portal.mcnexus.app`):** concluir o cutover em
+  produção do Creator Portal dedicado e evoluí-lo da operação interna para
+  o acesso externo multi-tenant de desenvolvedores, cobrindo produtos,
+  licenças, claim links, releases, avisos in-app e configurações de
+  Commerce no Stripe.
+- [ ] **Onboarding comercial e cobrança de planos (Tolvro):** integrar a
+  camada dedicada de billing e onboarding do Tolvro para catálogo público
+  de planos, checkout hospedado, handoff de ativação do tenant (`claim`),
+  imposição automática de planos e entitlements e medição de consumo, de
+  forma independente das transações Stripe Commerce de cada desenvolvedor.
+- [ ] **Validação comercial Live e revisão jurídica:** concluir a validação
+  de Stripe Live multimoeda com parceiros, adicionar exportações
+  financeiras e finalizar as revisões jurídica e contábil de lançamento.
 
 ## Planejado: Proteção de Propriedade Intelectual e Segurança
 
