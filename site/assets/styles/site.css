@@ -2246,3 +2246,85 @@ th.num {
   border-radius: 8px;
 }
 
+
+/* ---------- Showcase screenshot carousel ---------- */
+#showcase {
+  padding-block: 0;
+}
+
+.showcase-carousel {
+  display: block;
+}
+
+.showcase-viewport {
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.showcase-track {
+  display: flex;
+  transition: transform 420ms var(--ease-out);
+  will-change: transform;
+}
+
+.showcase-slide {
+  flex: 0 0 100%;
+  min-width: 100%;
+  margin: 0;
+}
+
+.showcase-slide img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.showcase-slide figcaption {
+  padding: 10px 0 0;
+  border-top: 0;
+  background: transparent;
+  color: var(--muted-strong);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.showcase-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0 0 12px;
+}
+
+.showcase-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--border-control);
+  cursor: pointer;
+  transition: width 200ms var(--ease-out), background-color 200ms var(--ease-out);
+}
+
+.showcase-dot::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+
+.showcase-dot.is-active {
+  width: 22px;
+  background: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase-track,
+  .showcase-dot {
+    transition: none;
+  }
+}

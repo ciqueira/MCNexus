@@ -178,26 +178,66 @@ nexkeyruntime_license_load_local(license);
       </div>
     </section>
 
-    <section id="workflows" class="section platform-band">
+    <section id="showcase" class="section platform-band">
       <div class="shell">
-        <div class="section-heading compact">
-          <div>
-            <p class="eyebrow">Modular Architecture</p>
-            <h2>Independent connectors.</h2>
-            <p>Each layer operates under explicit contracts, allowing teams to run on the native production circuit today and plug external providers as roadmap adapters ship.</p>
+        <div class="showcase-carousel" data-carousel data-interval="6000">
+          <div class="showcase-viewport">
+            <div class="showcase-track">
+              <figure class="showcase-slide is-active">
+                <img src="/assets/images/Screenshot_creator_portal.png" alt="MCNexus Creator Portal interface" width="2710" height="1534" loading="lazy" decoding="async">
+                <figcaption>Creator Portal</figcaption>
+              </figure>
+              <figure class="showcase-slide">
+                <img src="/assets/images/Screenshot_account_portal.png" alt="MCNexus Account Portal interface" width="2710" height="1534" loading="lazy" decoding="async">
+                <figcaption>Account Portal</figcaption>
+              </figure>
+            </div>
           </div>
+          <div class="showcase-dots" role="tablist" aria-label="Select screenshot"></div>
         </div>
+      </div>
+    </section>
 
-        <ul class="capability-grid">
-          <li><strong>1. License verification:</strong> lightweight <code>NexKeyRuntime</code> C/C++ library integration. Validates node-locked cryptographic certificates 100% offline with air-gap support. (Alternative: Cryptlex).</li>
-          <li><strong>2. Release artifacts:</strong> packages hosted on public or private <strong>GitHub Releases</strong> with signed download delivery and integrity verification. (Cloudflare R2* / AWS S3* on roadmap).</li>
-          <li><strong>3. Checkout &amp; fulfillment:</strong> payments via native <strong>Stripe</strong> directly to the developer's account (0% platform commission). Instant license issuance (<code>Beta</code>, <code>Demo</code>, <code>Trial</code>, or <code>Full</code>) upon purchase confirmation, with automated transactional email delivery and zero-touch fulfillment.</li>
-          <li><strong>4. Native desktop delivery (optional):</strong> 1-click installation into the system OFX directory via the <strong>MCNexus app</strong> on macOS and Windows, with updates and instant version rollback. Standalone apps use layers 1 to 3 directly with their own installer.</li>
-        </ul>
-
-        <div style="margin-top:40px">
-          <a class="text-link" href="/developers/">Technical specification for developers →</a>
+    <section class="section shell">
+      <div class="section-heading compact">
+        <div>
+          <p class="eyebrow">Platform Capabilities</p>
+          <h2>What is built into the core.</h2>
+          <p>Every item below operates in production and links to its corresponding technical specification.</p>
         </div>
+      </div>
+
+      <div class="capability-cards">
+        <article>
+          <h3>Offline Licensing &amp; C ABI</h3>
+          <p><code>NexKeyRuntime</code> (<code>ABI 1.0</code>, <code>1.x</code> series; macOS universal, Windows <code>x64</code>/<code>x86</code>/<code>ARM</code>) verifies Ed25519 certificates offline with self-service seat transfers, signed JSON air-gap envelopes (<code>.req</code>/<code>.resp</code>), Render-Safe Archival for finished projects, and clean host <code>.drp</code>/PowerGrade files.</p>
+          <a class="text-link" href="/docs/developers/licensing/">Licensing &amp; SDK →</a>
+        </article>
+        <article>
+          <h3>Direct Stripe Commerce</h3>
+          <p>One-time purchases, recurring subscriptions, and quantity-based multi-seat sales directly on your Stripe account (0% commission) with webhook deduplication, auditable legal acceptance, automatic <code>Demo</code>/<code>Trial</code> to <code>Full</code> upgrades on the same key, and self-service management in the <a href="https://account.mcnexus.app" target="_blank" rel="noopener noreferrer">Account Portal</a>.</p>
+          <a class="text-link" href="/docs/developers/commerce/">Commerce &amp; delivery →</a>
+        </article>
+        <article>
+          <h3>Protected Releases &amp; Notices</h3>
+          <p>Short-lived signed proxy delivery with streaming <code>SHA256</code> verification, <code>stable</code>/<code>beta</code> channels, 1-click rollback, and targeted plain-text in-app notices.</p>
+          <a class="text-link" href="/docs/developers/releases/">Releases &amp; notices →</a>
+        </article>
+        <article>
+          <h3>Native DCTL-to-OFX</h3>
+          <p>Packages <code>.dctl</code> scripts and 3D LUTs into signed, encrypted native <code>.ofx.bundle</code> plugins (Metal on macOS, OpenCL on Windows) without writing C++.</p>
+          <a class="text-link" href="/docs/developers/dctl/">Convert DCTL to native OFX →</a>
+        </article>
+        <article>
+          <h3>Hardware MIDI (NexControl)</h3>
+          <p>Connects supported MIDI controllers directly to OFX parameters in DaVinci Resolve Studio, with zero per-plugin mapping, no mouse capture, and no screen-resolution dependence.</p>
+          <a class="text-link" href="/docs/developers/midi/">MIDI integration →</a>
+        </article>
+        <article>
+          <h3>Key Ownership &amp; Continuity</h3>
+          <p>A 4-slot tenant keyring lets you rotate signing keys without breaking installed plugins, plus offline developer recovery keys on Pro and SDK plans.</p>
+          <a class="text-link" href="/docs/continuity/#3-if-the-operator-is-no-longer-available">Key continuity →</a>
+        </article>
       </div>
     </section>
 
@@ -272,6 +312,7 @@ nexkeyruntime_license_load_local(license);
     </div>
   </footer>
   <script src="/assets/scripts/site-nav.js?v=__SITE_VERSION__" defer></script>
+  <script src="/assets/scripts/showcase-carousel.js?v=__SITE_VERSION__" defer></script>
 </body>
 
 </html>
