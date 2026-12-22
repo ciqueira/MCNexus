@@ -2250,6 +2250,7 @@ th.num {
 /* ---------- Showcase screenshot carousel ---------- */
 #showcase {
   padding-block: 0;
+  background: transparent;
 }
 
 .showcase-carousel {
