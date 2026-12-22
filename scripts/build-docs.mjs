@@ -51,7 +51,7 @@ const docsConfig = [
   {
     key: "developers-licensing",
     slug: "docs/developers/licensing",
-    title: { en: "Licensing · MCNexus", pt: "Licenças · MCNexus" },
+    title: { en: "Licensing & Activations · MCNexus", pt: "Licenças e Ativações · MCNexus" },
     description: {
       en: "Pluggable licensing architecture with OpenKey, Cryptlex, offline windows, air-gap envelopes, Render-Safe Archival, and 4-slot keyrings.",
       pt: "Arquitetura plugável de licenças com OpenKey, Cryptlex, janela offline, envelopes air-gap, Render-Safe Archival e keyrings de 4 slots.",
@@ -215,7 +215,7 @@ const navigationTabs = {
         href: "/docs/developers/",
         children: [
           { label: "SDK (NexKeyRuntime)", href: "/docs/developers/sdk/" },
-          { label: "Licensing", href: "/docs/developers/licensing/" },
+          { label: "Licensing & Activations", href: "/docs/developers/licensing/" },
           { label: "Commerce & Delivery", href: "/docs/developers/commerce/" },
           { label: "Releases & Notices", href: "/docs/developers/releases/" },
           { label: "DCTL to OFX", href: "/docs/developers/dctl/" },
@@ -245,7 +245,7 @@ const navigationTabs = {
         href: "/pt-BR/docs/developers/",
         children: [
           { label: "SDK (NexKeyRuntime)", href: "/pt-BR/docs/developers/sdk/" },
-          { label: "Licenças", href: "/pt-BR/docs/developers/licensing/" },
+          { label: "Licenças e Ativações", href: "/pt-BR/docs/developers/licensing/" },
           { label: "Commerce e Fulfillment", href: "/pt-BR/docs/developers/commerce/" },
           { label: "Releases e Avisos", href: "/pt-BR/docs/developers/releases/" },
           { label: "DCTL para OFX", href: "/pt-BR/docs/developers/dctl/" },

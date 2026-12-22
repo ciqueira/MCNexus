@@ -9,7 +9,7 @@ Este hub é o ponto de entrada para integrar produtos ao MCNexus e à SDK `NexKe
 ## Guias para Desenvolvedores
 
 - **[SDK (NexKeyRuntime)](developers/SDK.md):** integração da biblioteca C/C++ `NexKeyRuntime` (`ABI 1.0`, série `1.x`) com OpenKey no Modo Plugin (hot path OFX) e no Modo Standalone (apps nativos, CLIs, render farms, distribuidores próprios, escopo `USER`/`SYSTEM`, air-gap, CRT `/MT` e `BINARY_LICENSE.md`).
-- **[Licenças](developers/LICENSING.md):** arquitetura plugável de licenças com OpenKey, Cryptlex, motores externos (roadmap), edições, janela offline, envelopes JSON air-gap (`.req` / `.resp`), Render-Safe Archival e keyrings de 4 slots.
+- **[Licenças e Ativações](developers/LICENSING.md):** arquitetura plugável de licenças com OpenKey, Cryptlex, motores externos (roadmap), edições, janela offline, envelopes JSON air-gap (`.req` / `.resp`), Render-Safe Archival e keyrings de 4 slots.
 - **[Commerce e Fulfillment](developers/COMMERCE.md):** checkout Stripe direto (0% de comissão), identidade do comprador (E-mail OTP, Google, GitHub), fulfillment sem emissão duplicada, promoção de edição na mesma chave (`Demo`/`Trial` para `Full`) e aceite legal.
 - **[Releases, Rollback e Avisos](developers/RELEASES.md):** preparação de pacotes no GitHub Releases, `release-manifest.json`, proxy assinado, verificação `SHA256` em streaming, canais `stable` vs. `beta`, rollback em 1 clique e `Updates & Notices`.
 - **[Conversão Nativa de DCTL para OFX](developers/DCTL.md):** empacotamento de scripts `.dctl` e LUTs 3D em plugins `.ofx.bundle` nativos (Metal/OpenCL) sem programar C++, sugestão de nome e slug, validação no sandbox e publicação gratuita ou comercial no Discovery.

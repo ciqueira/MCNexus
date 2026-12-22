@@ -1,4 +1,4 @@
-# Licenças
+# Licenças e Ativações
 
 [English](../../../docs/developers/LICENSING.md) · [Português](LICENSING.md)
 
